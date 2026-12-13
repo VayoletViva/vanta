@@ -1,0 +1,48 @@
+name: ECLIPSE first and second start
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/eclipse-home.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  home:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          run-id: 49126881055
+          name: VANTA-ECLIPSE-portable
+          github-token: ${{ github.token }}
+          path: package
+      - name: Reopen three independent ECLIPSE profiles
+        run: |
+          $zip=Get-Item package/VANTA-ECLIPSE-win64.zip
+          if((Get-FileHash $zip).Hash -ne ((Get-Content package/SHA256SUMS) -split ' ')[0]){throw 'Wrong package'}
+          [IO.Compression.ZipFile]::ExtractToDirectory($zip.FullName,"$PWD/app")
+          ./bench/eclipse-search.ps1 -Launcher ./app/VANTA-ECLIPSE.exe -Page home -RepeatHome -Report results/reopen.json
+      - name: Check first and second start costs
+        run: |
+          $r=Get-Content results/reopen.json -Raw | ConvertFrom-Json
+          if($r.records.Count -ne 6 -or $r.summary.Count -ne 2 -or $r.control -ne 'same-profile-second-start'){throw 'Incomplete home comparison'}
+          foreach($i in 1..3){
+            $first,$second=@($r.records|Where-Object round -eq $i)
+            if($first.mode -ne 'control' -or $second.mode -ne 'eco'){throw 'Invalid order'}
+            foreach($row in $first,$second){
+              $parent=@($row.data.lastProcesses|Where-Object role -eq 'browser')
+              if($parent.Count -ne 1){throw 'Missing browser process'}
+              Write-Host "::notice::Pair $i $($row.mode) responding $($row.responding), title $($row.titleMs) ms, tree $($row.data.privateWS) WS $($row.data.privateBytes) commit, browser last $($parent[0].privateWS) WS"
+            }
+          }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ECLIPSE-reopen
+          path: results/reopen.json
+          if-no-files-found: error
