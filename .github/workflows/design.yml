@@ -4,11 +4,16 @@ on:
     branches: [main]
     paths: ['.github/workflows/design.yml', 'bench/check-design.ps1']
   workflow_dispatch:
+  workflow_run:
+    workflows: ['ECLIPSE portable and search']
+    types: [completed]
+    branches: [main]
 permissions:
   contents: read
   actions: read
 jobs:
   inspect:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event == 'push')
     runs-on: windows-2025
     timeout-minutes: 8
     steps:
@@ -17,7 +22,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v7
         with:
-          run-id: 49119566277
+          run-id: ${{ github.event.workflow_run.id || '49121445992' }}
           name: VANTA-ECLIPSE-portable
           github-token: ${{ github.token }}
           path: package

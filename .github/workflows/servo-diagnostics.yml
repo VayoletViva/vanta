@@ -1,8 +1,5 @@
 name: TRINITY engine diagnostics
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/servo-diagnostics.yml']
   workflow_run:
     workflows: ['VANTA SINGULARITY media', 'VANTA SINGULARITY probe', 'VANTA ECLIPSE Firefox x64', 'ECLIPSE portable and search']
     types: [completed]
@@ -10,12 +7,12 @@ permissions:
   actions: read
 jobs:
   errors:
-    if: github.event_name == 'push' || (github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'push')
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Summarize failed CI steps without running repository code
         env:
-          RUN_ID: ${{ github.event.workflow_run.id || '49119160529' }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
           GH_TOKEN: ${{ github.token }}
         run: |
           [[ "$RUN_ID" =~ ^[0-9]+$ ]]
