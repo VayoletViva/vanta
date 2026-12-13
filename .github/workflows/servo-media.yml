@@ -8,7 +8,10 @@ permissions:
   contents: read
 jobs:
   local-fixtures:
-    runs-on: windows-2025
+    # VS 2022 headers are compatible with LLVM 20 used by mozangle bindgen.
+    runs-on: windows-2022
+    env:
+      LIBCLANG_PATH: 'C:\Program Files\LLVM\bin'
     timeout-minutes: 110
     defaults:
       run:

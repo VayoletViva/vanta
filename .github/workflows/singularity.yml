@@ -8,7 +8,10 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: windows-2025
+    # VS 2022 headers are compatible with LLVM 20 used by mozangle bindgen.
+    runs-on: windows-2022
+    env:
+      LIBCLANG_PATH: 'C:\Program Files\LLVM\bin'
     defaults:
       run:
         working-directory: editions/singularity
