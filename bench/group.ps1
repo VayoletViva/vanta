@@ -45,7 +45,7 @@ public static class VantaGroup {
             var c=new Counters();c.cb=(uint)Marshal.SizeOf(c);
             if(!K32GetProcessMemoryInfo(p.Handle,ref c,c.cb))throw new Win32Exception();
             if((c.resident==0&&c.ws!=0)||c.resident>c.ws)throw new Exception($"Unavailable private WS for {p.ProcessName} PID {id}: private={c.resident}, WS={c.ws}");
-            return new long[]{(long)c.resident,(long)c.commit,(long)c.ws,p.TotalProcessorTime.Ticks};
+            return new long[]{(long)c.resident,(long)c.commit,(long)c.ws,p.TotalProcessorTime.Ticks,c.faults};
         }
     }
 }
@@ -59,6 +59,7 @@ function Measure-VantaGroup([string]$Case,[int]$Count=5,[int]$Interval=400){
     $last=@{}
     $skipped=0
     $cpu=0
+    $faults=0L
     $clock=[Diagnostics.Stopwatch]::StartNew()
     $samples=foreach($k in 0..$Count){
         if($k){Start-Sleep -Milliseconds $Interval}
@@ -73,7 +74,7 @@ function Measure-VantaGroup([string]$Case,[int]$Count=5,[int]$Interval=400){
                         # A zero total WS bounds private WS to zero. Still count commit and CPU.
                         $nonresident+=@{pid=$id;privateBytes=$m[1];process=(Get-Process -Id $id -ErrorAction Stop).ProcessName}
                     }
-                    $private+=$m[0];$commit+=$m[1];$ws+=$m[2];$now[$id]=$m[3]
+                    $private+=$m[0];$commit+=$m[1];$ws+=$m[2];$now[$id]=$m
                 }
                 break
             } catch {
@@ -82,7 +83,12 @@ function Measure-VantaGroup([string]$Case,[int]$Count=5,[int]$Interval=400){
                 Start-Sleep -Milliseconds 150
             }
         }
-        foreach($id in $ids){if($last.ContainsKey($id)){$cpu+=[Math]::Max(0L,[long]($now[$id]-$last[$id]))}}
+        foreach($id in $ids){
+            if($last.ContainsKey($id)){
+                $cpu+=[Math]::Max(0L,[long]($now[$id][3]-$last[$id][3]))
+                $faults+=[Math]::Max(0L,[long]($now[$id][4]-$last[$id][4]))
+            }
+        }
         $last=$now
         [pscustomobject]@{ms=$clock.ElapsedMilliseconds;pids=$ids;privateWS=$private;privateBytes=$commit;sumWS=$ws;zeroWS=$nonresident}
     }
@@ -92,6 +98,12 @@ function Measure-VantaGroup([string]$Case,[int]$Count=5,[int]$Interval=400){
         privateBytes=Get-OvermatchMedian $samples.privateBytes
         sumWS=Get-OvermatchMedian $samples.sumWS
         peakPrivateWS=($samples.privateWS|Measure-Object -Maximum).Maximum
+        peakPrivateBytes=($samples.privateBytes|Measure-Object -Maximum).Maximum
+        # Includes soft faults. Deltas only for PIDs present in adjacent samples.
+        pageFaults=$faults
+        lastProcesses=@(foreach($id in $last.Keys){
+            [pscustomobject]@{pid=$id;privateWS=$last[$id][0];privateBytes=$last[$id][1]}
+        })
         cpuOneCorePercent=$cpu/10000/($samples[-1].ms-$samples[0].ms)*100
         maxProcesses=($samples|ForEach-Object {$_.pids.Count}|Measure-Object -Maximum).Maximum
         samples=$samples

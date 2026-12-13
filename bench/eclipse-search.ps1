@@ -21,6 +21,7 @@ $rows=foreach($round in 1..3){
         $null=$info.Environment.Remove('VANTA_FIREFOX')
         $null=$info.Environment.Remove('VANTA_CONTROL')
         if($mode -eq 'control'){$info.Environment['VANTA_CONTROL']='1'}
+        $clock=[Diagnostics.Stopwatch]::StartNew()
         $p=[Diagnostics.Process]::Start($info)
         $browser=$null
         $row=[ordered]@{round=$round;mode=$mode;verified=$false;reason='page not confirmed'}
@@ -36,6 +37,7 @@ $rows=foreach($round in 1..3){
             if(!$browser){Write-Host "::error::No packaged window $Page $mode";throw 'No window from packaged Gecko'}
             if($browser.Id -notin [VantaGroup]::Tree($p.Id)){throw 'Unrelated window'}
             if($i -lt 45){
+                $row.titleMs=$clock.ElapsedMilliseconds
                 Start-Sleep -Seconds 7
                 $measurement=Measure-VantaGroup "$Page-$mode" 12 500
                 if($Page -eq 'google'){
@@ -45,6 +47,7 @@ $rows=foreach($round in 1..3){
                     $row.idle=$idle
                 }
                 $browser.Refresh()
+                $row.responding=$browser.Responding
                 if($measurement.maxProcesses -lt 3 -or $browser.MainWindowTitle -notlike $title){throw 'Page or tree changed'}
                 $valid=$true
                 if($Page -eq 'google'){
@@ -63,6 +66,14 @@ $rows=foreach($round in 1..3){
             if(!$p.WaitForExit(20000)){Write-Host "::error::Window did not close $Page $mode";throw 'Window did not close'}
             $p.Dispose()
         }
+        if($mode -eq 'eco'){
+            $prefs=Get-Content -LiteralPath (Join-Path $profile 'VANTA/EclipseTest/Profile/prefs.js') -Raw
+            foreach($line in 'user_pref("dom.ipc.keepProcessesAlive.privilegedabout", 0);',
+                             'user_pref("browser.smartwindow.autoTabGrouping.preloadModels", false);',
+                             'user_pref("dom.ipc.processPrelaunch.enabled", false);'){
+                if(!$prefs.Contains($line)){throw "Gecko did not persist $line"}
+            }
+        }
         [pscustomobject]$row
         if(!$row.verified -and $Page -eq 'google'){break}
     }
@@ -72,7 +83,9 @@ $summary=foreach($mode in 'control','eco'){
     $good=@($rows|Where-Object {$_.mode -eq $mode -and $_.verified})
     if($good.Count -eq 3){
         $item=[ordered]@{mode=$mode}
-        foreach($key in 'privateWS','privateBytes','cpuOneCorePercent','maxProcesses','peakPrivateWS'){
+        $item.titleMs=Get-OvermatchMedian $good.titleMs
+        $item.unresponsive=@($good|Where-Object {!$_.responding}).Count
+        foreach($key in 'privateWS','privateBytes','cpuOneCorePercent','maxProcesses','peakPrivateWS','peakPrivateBytes','pageFaults'){
             $item[$key]=Get-OvermatchMedian $good.data.$key
         }
         if($Page -eq 'google'){
@@ -87,6 +100,7 @@ New-Item -ItemType Directory -Force -Path (Split-Path -Parent ([IO.Path]::GetFul
 @{page=$Page;date=[DateTimeOffset]::Now.ToString('o');xul=$sha;launcher=(Get-FileHash $exe.FullName).Hash;summary=@($summary);records=@($rows)}|ConvertTo-Json -Depth 12|Set-Content $Report
 if(@($summary).Count -ne 2){Write-Host "::warning::$Page inconclusive ($($row.reason)), no comparison";return}
 foreach($m in $summary){Write-Host "::notice::$Page $($m.mode) Private WS $($m.privateWS) bytes, Private Bytes $($m.privateBytes), processes $($m.maxProcesses)"}
+foreach($m in $summary){Write-Host "::notice::$Page $($m.mode) title $($m.titleMs) ms, unresponsive $($m.unresponsive), faults $($m.pageFaults), CPU $($m.cpuOneCorePercent), peak private WS $($m.peakPrivateWS), peak commit $($m.peakPrivateBytes)"}
 if($Page -eq 'google'){
     foreach($m in $summary){Write-Host "::notice::google 60s $($m.mode) Private WS $($m.idlePrivateWS) bytes, Private Bytes $($m.idlePrivateBytes)"}
 }

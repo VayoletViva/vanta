@@ -1,6 +1,8 @@
 /* VANTA ECLIPSE managed */
 user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
 user_pref("dom.ipc.processPrelaunch.enabled", false);
+user_pref("dom.ipc.keepProcessesAlive.privilegedabout", 0);
+user_pref("browser.smartwindow.autoTabGrouping.preloadModels", false);
 user_pref("browser.newtab.preload", false);
 user_pref("browser.startup.homepage.abouthome_cache.enabled", false);
 user_pref("browser.aboutwelcome.enabled", false);
