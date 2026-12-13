@@ -1,0 +1,57 @@
+{
+  "scenario": "zero-tabs-engine-off-shell-only",
+  "date": "2026-12-13T00:56:33.2246006+05:00",
+  "os": "Microsoft Windows NT 10.0.26300.0",
+  "logicalProcessors": 12,
+  "exeBytes": 470528,
+  "sha256": "E3B2495AAB5CC523085DD3117B9A3E9E3154398DCBC5890009BCB508B7C2DAFE",
+  "median": {
+    "startupMs": 49.249,
+    "privateWSBytes": 1626112.0,
+    "privateBytes": 2289664.0,
+    "workingSetBytes": 15204352.0,
+    "sampledPeakPrivateWSBytes": 1630208.0,
+    "peakWorkingSetBytes": 15204352.0,
+    "idleMs": 10492.6678,
+    "cpuMs": 0.0,
+    "cpuOneCorePercent": 0.0
+  },
+  "runs": [
+    {
+      "run": 1,
+      "startupMs": 49.249,
+      "privateWSBytes": 1638400.0,
+      "privateBytes": 2289664.0,
+      "workingSetBytes": 15212544.0,
+      "sampledPeakPrivateWSBytes": 1638400.0,
+      "peakWorkingSetBytes": 15212544,
+      "idleMs": 10532.706,
+      "cpuMs": 0.0,
+      "cpuOneCorePercent": 0.0
+    },
+    {
+      "run": 2,
+      "startupMs": 91.0602,
+      "privateWSBytes": 1619968.0,
+      "privateBytes": 2357248.0,
+      "workingSetBytes": 15161344.0,
+      "sampledPeakPrivateWSBytes": 1630208.0,
+      "peakWorkingSetBytes": 15175680,
+      "idleMs": 10492.6678,
+      "cpuMs": 0.0,
+      "cpuOneCorePercent": 0.0
+    },
+    {
+      "run": 3,
+      "startupMs": 47.2679,
+      "privateWSBytes": 1626112.0,
+      "privateBytes": 2215936.0,
+      "workingSetBytes": 15204352.0,
+      "sampledPeakPrivateWSBytes": 1626112.0,
+      "peakWorkingSetBytes": 15204352,
+      "idleMs": 10476.0798,
+      "cpuMs": 31.25,
+      "cpuOneCorePercent": 0.298298605934636
+    }
+  ]
+}

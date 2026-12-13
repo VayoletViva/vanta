@@ -25,16 +25,17 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Check hosted runner resources
         run: |
           if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'GitHub-hosted Windows runner required' }
-          $free=(Get-PSDrive C).Free
+          $disk=Get-PSDrive -PSProvider FileSystem | Where-Object Name -in 'C','D' | Sort-Object Free -Descending | Select-Object -First 1
+          $source=Join-Path $disk.Root 'ff'
+          "FF_SOURCE=$source" >> $env:GITHUB_ENV
           $ram=(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory
-          Write-Host "Free bytes $free, RAM $ram"
-          if ($free -lt 70GB -or $ram -lt 14GB) { throw 'Set VANTA_FIREFOX_RUNNER to a larger GitHub-hosted Windows x64 runner with more RAM and disk space' }
+          Write-Host "::notice::Source $source, free bytes $($disk.Free), RAM $ram"
       - name: Install MozillaBuild and Rust targets
         run: |
           $setup=Join-Path $env:RUNNER_TEMP 'MozillaBuildSetup.exe'
@@ -45,29 +46,29 @@ jobs:
           if ($proc.ExitCode -ne 0 -or !(Test-Path 'C:\mozilla-build\msys2\usr\bin\bash.exe')) { throw 'MozillaBuild installation failed' }
           rustup target add i686-pc-windows-msvc x86_64-pc-windows-msvc
       - name: Fetch pinned Firefox and prepare profile
-        run: ./editions/eclipse/fork/build.ps1 -Source C:\ff -Edition $env:EDITION -PrepareOnly
+        run: ./editions/eclipse/fork/build.ps1 -Source $env:FF_SOURCE -Edition $env:EDITION -PrepareOnly
       - name: Bootstrap and compile
         run: |
           $ram=(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory
-          $jobs=if($ram -ge 30GB){4}else{2}
-          ./editions/eclipse/fork/compile.ps1 -Source C:\ff -Step both -Jobs $jobs
+          $jobs=if($ram -ge 30GB){4}elseif($ram -ge 14GB){2}else{1}
+          ./editions/eclipse/fork/compile.ps1 -Source $env:FF_SOURCE -Step both -Jobs $jobs
       - name: Package browser with runtime
         run: |
-          ./editions/eclipse/fork/compile.ps1 -Source C:\ff -Step package
-          $zip=Get-ChildItem C:\ff\obj-vanta\dist\*.zip | Where-Object Name -Match '^firefox-.*win64\.zip$' | Select-Object -First 1
+          ./editions/eclipse/fork/compile.ps1 -Source $env:FF_SOURCE -Step package
+          $zip=Get-ChildItem "$env:FF_SOURCE\obj-vanta\dist\*.zip" | Where-Object Name -Match '^firefox-.*win64\.zip$' | Select-Object -First 1
           if (!$zip) { throw 'Missing Firefox package' }
           New-Item -ItemType Directory -Path output
           Copy-Item -LiteralPath $zip.FullName -Destination output
           (Get-FileHash $zip.FullName).Hash + '  ' + $zip.Name | Set-Content output/SHA256SUMS -Encoding ascii
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: vanta-${{ env.EDITION }}-firefox-win64
           path: output/
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: firefox-${{ env.EDITION }}-logs
-          path: C:/ff/artifacts/*.log
+          path: ${{ env.FF_SOURCE }}/artifacts/*.log
           if-no-files-found: ignore
           retention-days: 7

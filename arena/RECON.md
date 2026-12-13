@@ -1,0 +1,25 @@
+# Phase 0 · Выбор кандидатов для Windows x64
+
+Первым в Phase 2 стоит проверить WebView2 Evergreen. На тестовом ПК уже установлен Runtime 158.0.4370.61. Модель обновлений и нативный контроллер позволяют проверить жизненный цикл без сборки Chromium. Окончательный выбор зависит от совместимости и замеров.
+
+| Вариант | Интеграция, вкладки и CI | Обновления, риски и решение |
+|---|---|---|
+| [WebView2](https://learn.microsoft.com/microsoft-edge/webview2/concepts/distribution) | Win32 COM, контроллер на вкладку. Windows runner собирает хост. Для запуска требуется Runtime. | Evergreen обновляет Microsoft. Учитывать Runtime отдельно даже при предустановке. Первый кандидат. |
+| [CEF](https://github.com/chromiumembedded/cef) | Готовые бинарные сборки, собственный объект браузера для каждой вкладки. В CI нужны SDK, CMake и MSVC. | VANTA отвечает за доставку патчей и [сборку с sandbox](https://github.com/chromiumembedded/cef/blob/master/docs/sandbox_setup.md). Запасной кандидат. |
+| [Gecko](https://firefox-source-docs.mozilla.org/mobile/android/geckoview/contributor/junit.html) | GeckoView предназначен для Android. Для Win32 не найден эквивалентный поддерживаемый интерфейс. Форк Firefox потребовал бы собственной сборки и адаптации вкладок. | Перенос исправлений Mozilla и сопровождение форка потребуют отдельной инфраструктуры. Показатели Firefox нельзя переносить на VANTA. |
+| [Chromium](https://chromium.googlesource.com/chromium/src/+/main/docs/windows_build_instructions.md) | Собственный хост WebContents, сборка из исходников требует как минимум 100 ГБ свободного места. Планировать выделенный runner. | Самостоятельно переносить патчи, поставлять движок и поддерживать многопроцессную модель. Сначала проверить тот же стек через CEF. |
+| [Servo](https://book.servo.org/) | Есть Windows x64 и servoshell. API встраивания развивается. Нужна отдельная сборка и проверка жизненного цикла WebView. | Совместимость с целевыми сайтами, DRM и достаточный процесс выпуска исправлений для VANTA не подтверждены. Отложить. |
+| [WebKit](https://docs.webkit.org/Ports/WindowsPort.html) | Windows x64 порт с Cairo и libcurl. Для CI нужны дополнительные инструменты и режим разработчика. Управление страницами нужно проверять на этом порте. | Собственная сборка и обновления. Поддержка Safari на macOS не подтверждает возможности порта Windows. Отложить. |
+
+## Проверки, которые определяют выбор
+
+* Для всех шести вариантов пока отсутствуют сопоставимые замеры памяти на старте и на тяжёлых сайтах. Базовые расходы нужно измерять для всей группы процессов на едином ПК. Отдельные сценарии — выключен, готов без вкладок, одна видимая пустая вкладка. Если без контроллера процесс завершается, сценарий готовности пометить как недоступный.
+* [Правила Google OAuth](https://developers.google.com/identity/protocols/oauth2/policies) ограничивают авторизацию приложений через управляемые встроенные агенты. Отдельно проверить обычный вход на сайте Gemini, сохранение сессии после штатного закрытия и повторный запуск. Не подменять User-Agent. Открытие внешнего браузера не доказывает вход внутри VANTA.
+* [Spotify](https://support.spotify.com/us/article/web-player-help/) требует совместимого браузера и поддержки защищённого контента. [Условия Widevine](https://developers.google.com/widevine/drm/overview) нужно проверить для конкретной поставки. Ни у одного кандидата воспроизведение пока не подтверждено. Требуется реальная слышимая музыка с продвижением времени трека на фоне активной Gemini.
+* Для WebView2 сопоставить [MemoryUsageTargetLevel и TrySuspend](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2.memoryusagetargetlevel) в раздельных опытах. Не приостанавливать вкладки с незавершёнными операциями или неопределённым состоянием. При выходе закрывать контроллеры и дождаться [BrowserProcessExited](https://learn.microsoft.com/microsoft-edge/webview2/concepts/process-related-events) для выделенного профиля.
+
+## Изолированные пробы
+
+Из корня проекта выполнить `cargo run --locked --manifest-path arena/webview2/Cargo.toml`. Нужен установленный WebView2 Runtime. Проба создаёт отдельное окно, запрашивает about:blank и закрывается через пять секунд. Профиль по умолчанию располагается рядом с EXE пробы. Одна локальная проверка debug завершилась с кодом 0. От начала создания окружения до его получения прошло 513,53 мс, до получения контроллера и PID — 818,67 мс. Это диагностический запуск без измерения завершения навигации или выхода всех дочерних процессов.
+
+Для CEF подготовлен сценарий сборки эталонного [cefsimple](https://github.com/chromiumembedded/cef/blob/master/tests/cefsimple/simple_app.cc) с about:blank. В Developer PowerShell с CMake и MSVC указать путь к распакованному [Standard Windows 64-bit SDK](https://cef-builds.spotifycdn.com/index.html) командой `./arena/cef.ps1 -CefRoot C:\SDK\cef`. Закрыть окно штатно. Скрипт оставляет отдельный профиль в каталоге сборки. В этой среде CMake в PATH и подготовленный SDK отсутствовали. Запуск CEF и проверка sandbox в исполняемом файле остаются открытыми.

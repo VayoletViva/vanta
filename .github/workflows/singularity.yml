@@ -1,0 +1,30 @@
+name: VANTA SINGULARITY probe
+on:
+  push:
+    branches: [main]
+    paths: ['editions/singularity/**', '.github/workflows/singularity.yml', 'build.rs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    defaults:
+      run:
+        working-directory: editions/singularity
+    steps:
+      - uses: actions/checkout@v6
+      - run: rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal --component rustfmt,clippy
+      - run: rustup default stable-x86_64-pc-windows-msvc
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cargo/registry
+          key: singularity-msvc-${{ hashFiles('editions/singularity/Cargo.lock') }}
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo build --locked -j 3
+      - uses: actions/upload-artifact@v6
+        with:
+          name: vanta-singularity-probe-x64
+          path: editions/singularity/target/debug/vanta-singularity.exe
+          if-no-files-found: error

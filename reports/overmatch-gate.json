@@ -1,0 +1,148 @@
+{
+  "tolerancePercent": 5.0,
+  "old": "DCFD2DB3639FDE908CDC199E80DE10BD97CB07A72F4F92B1727BB7C21979B924",
+  "rows": [
+    {
+      "scenario": "home",
+      "metric": "privateWS",
+      "before": 1556480.0,
+      "after": 1523712.0,
+      "regression": false
+    },
+    {
+      "scenario": "home",
+      "metric": "privateBytes",
+      "before": 2228224.0,
+      "after": 2207744.0,
+      "regression": false
+    },
+    {
+      "scenario": "home",
+      "metric": "sumWS",
+      "before": 14376960.0,
+      "after": 14299136.0,
+      "regression": false
+    },
+    {
+      "scenario": "home",
+      "metric": "peakPrivateWS",
+      "before": 1556480.0,
+      "after": 1523712.0,
+      "regression": false
+    },
+    {
+      "scenario": "plus",
+      "metric": "privateWS",
+      "before": 66449408.0,
+      "after": 1531904.0,
+      "regression": false
+    },
+    {
+      "scenario": "plus",
+      "metric": "privateBytes",
+      "before": 143929344.0,
+      "after": 2207744.0,
+      "regression": false
+    },
+    {
+      "scenario": "plus",
+      "metric": "sumWS",
+      "before": 340406272.0,
+      "after": 14327808.0,
+      "regression": false
+    },
+    {
+      "scenario": "plus",
+      "metric": "peakPrivateWS",
+      "before": 66936832.0,
+      "after": 1531904.0,
+      "regression": false
+    },
+    {
+      "scenario": "return1",
+      "metric": "privateWS",
+      "before": 2678784.0,
+      "after": 2723840.0,
+      "regression": false
+    },
+    {
+      "scenario": "return1",
+      "metric": "privateBytes",
+      "before": 3723264.0,
+      "after": 3776512.0,
+      "regression": false
+    },
+    {
+      "scenario": "return1",
+      "metric": "sumWS",
+      "before": 24260608.0,
+      "after": 24211456.0,
+      "regression": false
+    },
+    {
+      "scenario": "return1",
+      "metric": "peakPrivateWS",
+      "before": 2678784.0,
+      "after": 2723840.0,
+      "regression": false
+    },
+    {
+      "scenario": "return2",
+      "metric": "privateWS",
+      "before": 2732032.0,
+      "after": 2760704.0,
+      "regression": false
+    },
+    {
+      "scenario": "return2",
+      "metric": "privateBytes",
+      "before": 3792896.0,
+      "after": 3919872.0,
+      "regression": false
+    },
+    {
+      "scenario": "return2",
+      "metric": "sumWS",
+      "before": 24412160.0,
+      "after": 24248320.0,
+      "regression": false
+    },
+    {
+      "scenario": "return2",
+      "metric": "peakPrivateWS",
+      "before": 2732032.0,
+      "after": 2760704.0,
+      "regression": false
+    },
+    {
+      "scenario": "return3",
+      "metric": "privateWS",
+      "before": 2797568.0,
+      "after": 2842624.0,
+      "regression": false
+    },
+    {
+      "scenario": "return3",
+      "metric": "privateBytes",
+      "before": 3862528.0,
+      "after": 3997696.0,
+      "regression": false
+    },
+    {
+      "scenario": "return3",
+      "metric": "sumWS",
+      "before": 24428544.0,
+      "after": 24379392.0,
+      "regression": false
+    },
+    {
+      "scenario": "return3",
+      "metric": "peakPrivateWS",
+      "before": 2797568.0,
+      "after": 2842624.0,
+      "regression": false
+    }
+  ],
+  "current": "574904A6C1696ED24FDE73A69B12389CC34013BD9C31126D531C726D93111E7B",
+  "justification": ""
+}

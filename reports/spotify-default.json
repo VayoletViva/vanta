@@ -1,0 +1,256 @@
+{
+  "sha256": "370BD5FEF5C5453D12A879EB7D9E9B97BD48BAFC04A3844B4B5691F1A352EFA3",
+  "experiment": "default",
+  "date": "2026-12-13T11:46:24.6114043+05:00",
+  "summary": [
+    {
+      "role": "browser",
+      "privateWS": 36167680.0
+    },
+    {
+      "role": "crashpad-handler",
+      "privateWS": 1839104.0
+    },
+    {
+      "role": "gpu-process",
+      "privateWS": 31072256.0
+    },
+    {
+      "role": "media.mojom.CdmServiceBroker",
+      "privateWS": 60555264.0
+    },
+    {
+      "role": "network.mojom.NetworkService",
+      "privateWS": 9543680.0
+    },
+    {
+      "role": "renderer",
+      "privateWS": 274620416.0
+    },
+    {
+      "role": "shell",
+      "privateWS": 2760704.0
+    },
+    {
+      "role": "storage.mojom.StorageService",
+      "privateWS": 3018752.0
+    }
+  ],
+  "records": [
+    {
+      "run": 1,
+      "processes": [
+        {
+          "id": 1780,
+          "role": "browser",
+          "privateWS": 35926016,
+          "privateBytes": 45547520,
+          "sumWS": 140988416
+        },
+        {
+          "id": 4760,
+          "role": "gpu-process",
+          "privateWS": 31072256,
+          "privateBytes": 135335936,
+          "sumWS": 83955712
+        },
+        {
+          "id": 11596,
+          "role": "network.mojom.NetworkService",
+          "privateWS": 9543680,
+          "privateBytes": 14880768,
+          "sumWS": 46235648
+        },
+        {
+          "id": 12096,
+          "role": "renderer",
+          "privateWS": 72761344,
+          "privateBytes": 87384064,
+          "sumWS": 119386112
+        },
+        {
+          "id": 16968,
+          "role": "shell",
+          "privateWS": 2760704,
+          "privateBytes": 3883008,
+          "sumWS": 24334336
+        },
+        {
+          "id": 20720,
+          "role": "storage.mojom.StorageService",
+          "privateWS": 3018752,
+          "privateBytes": 7802880,
+          "sumWS": 21463040
+        },
+        {
+          "id": 22152,
+          "role": "renderer",
+          "privateWS": 201859072,
+          "privateBytes": 217878528,
+          "sumWS": 309243904
+        },
+        {
+          "id": 23624,
+          "role": "crashpad-handler",
+          "privateWS": 1839104,
+          "privateBytes": 2932736,
+          "sumWS": 11038720
+        },
+        {
+          "id": 24344,
+          "role": "media.mojom.CdmServiceBroker",
+          "privateWS": 60551168,
+          "privateBytes": 70815744,
+          "sumWS": 94064640
+        }
+      ],
+      "privateWS": 416768000.0,
+      "peak": 430895104.0,
+      "navigationMs": 2830
+    },
+    {
+      "run": 2,
+      "processes": [
+        {
+          "id": 2868,
+          "role": "network.mojom.NetworkService",
+          "privateWS": 9629696,
+          "privateBytes": 14884864,
+          "sumWS": 46350336
+        },
+        {
+          "id": 4072,
+          "role": "browser",
+          "privateWS": 37052416,
+          "privateBytes": 46686208,
+          "sumWS": 142082048
+        },
+        {
+          "id": 10736,
+          "role": "gpu-process",
+          "privateWS": 33144832,
+          "privateBytes": 137138176,
+          "sumWS": 86061056
+        },
+        {
+          "id": 15020,
+          "role": "crashpad-handler",
+          "privateWS": 1839104,
+          "privateBytes": 2916352,
+          "sumWS": 11042816
+        },
+        {
+          "id": 17380,
+          "role": "renderer",
+          "privateWS": 212307968,
+          "privateBytes": 228392960,
+          "sumWS": 319684608
+        },
+        {
+          "id": 17716,
+          "role": "media.mojom.CdmServiceBroker",
+          "privateWS": 60563456,
+          "privateBytes": 70823936,
+          "sumWS": 94072832
+        },
+        {
+          "id": 22892,
+          "role": "renderer",
+          "privateWS": 67305472,
+          "privateBytes": 81600512,
+          "sumWS": 113917952
+        },
+        {
+          "id": 24052,
+          "role": "storage.mojom.StorageService",
+          "privateWS": 3031040,
+          "privateBytes": 7819264,
+          "sumWS": 21479424
+        },
+        {
+          "id": 24164,
+          "role": "shell",
+          "privateWS": 2744320,
+          "privateBytes": 3862528,
+          "sumWS": 24424448
+        }
+      ],
+      "privateWS": 428879872.0,
+      "peak": 440987648.0,
+      "navigationMs": 2749
+    },
+    {
+      "run": 3,
+      "processes": [
+        {
+          "id": 1740,
+          "role": "network.mojom.NetworkService",
+          "privateWS": 9490432,
+          "privateBytes": 14757888,
+          "sumWS": 46202880
+        },
+        {
+          "id": 8520,
+          "role": "browser",
+          "privateWS": 36167680,
+          "privateBytes": 45850624,
+          "sumWS": 141189120
+        },
+        {
+          "id": 19800,
+          "role": "renderer",
+          "privateWS": 198914048,
+          "privateBytes": 217149440,
+          "sumWS": 307044352
+        },
+        {
+          "id": 20776,
+          "role": "storage.mojom.StorageService",
+          "privateWS": 3010560,
+          "privateBytes": 7806976,
+          "sumWS": 21458944
+        },
+        {
+          "id": 20796,
+          "role": "crashpad-handler",
+          "privateWS": 1830912,
+          "privateBytes": 2912256,
+          "sumWS": 11038720
+        },
+        {
+          "id": 22876,
+          "role": "renderer",
+          "privateWS": 69263360,
+          "privateBytes": 83546112,
+          "sumWS": 115879936
+        },
+        {
+          "id": 23768,
+          "role": "gpu-process",
+          "privateWS": 30879744,
+          "privateBytes": 134692864,
+          "sumWS": 83709952
+        },
+        {
+          "id": 23856,
+          "role": "media.mojom.CdmServiceBroker",
+          "privateWS": 60555264,
+          "privateBytes": 70819840,
+          "sumWS": 94072832
+        },
+        {
+          "id": 24260,
+          "role": "shell",
+          "privateWS": 2772992,
+          "privateBytes": 3862528,
+          "sumWS": 24461312
+        }
+      ],
+      "privateWS": 411025408.0,
+      "peak": 424345600.0,
+      "navigationMs": 2649
+    }
+  ],
+  "navigationMs": 2749.0,
+  "privateWS": 416768000.0
+}

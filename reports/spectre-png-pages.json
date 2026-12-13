@@ -1,0 +1,580 @@
+{
+  "date": "2026-12-13T00:56:48.8347079+05:00",
+  "os": "Microsoft Windows NT 10.0.26300.0",
+  "exeBytes": 470528,
+  "sha256": "E3B2495AAB5CC523085DD3117B9A3E9E3154398DCBC5890009BCB508B7C2DAFE",
+  "scenarios": [
+    {
+      "name": "blank",
+      "valid": 3,
+      "median": {
+        "controllerMs": 609.0,
+        "navigationMs": 687.0,
+        "privateWS": 67399680.0,
+        "privateBytes": 145293312.0,
+        "sumWS": 345530368.0
+      },
+      "runs": [
+        {
+          "run": 1,
+          "invalidAttempts": [],
+          "controllerMs": 284,
+          "navigationMs": 371,
+          "success": true,
+          "http": 0,
+          "webError": 0,
+          "privateWS": 67399680.0,
+          "privateBytes": 144990208.0,
+          "sumWS": 345387008.0,
+          "browserPid": 22596,
+          "browserExitMs": 5666,
+          "samples": [
+            {
+              "ms": 1366,
+              "privateWS": 63361024,
+              "privateBytes": 138129408,
+              "sumWS": 323735552,
+              "pids": [
+                8504,
+                11384,
+                14988,
+                22084,
+                22596,
+                22944,
+                23088
+              ]
+            },
+            {
+              "ms": 2373,
+              "privateWS": 63389696,
+              "privateBytes": 138153984,
+              "sumWS": 324042752,
+              "pids": [
+                8504,
+                11384,
+                14988,
+                22084,
+                22596,
+                22944,
+                23088
+              ]
+            },
+            {
+              "ms": 3378,
+              "privateWS": 67723264,
+              "privateBytes": 145313792,
+              "sumWS": 345387008,
+              "pids": [
+                8504,
+                11384,
+                14988,
+                22084,
+                22596,
+                22944,
+                23088
+              ]
+            },
+            {
+              "ms": 4371,
+              "privateWS": 67399680,
+              "privateBytes": 144990208,
+              "sumWS": 345448448,
+              "pids": [
+                8504,
+                11384,
+                14988,
+                22084,
+                22596,
+                22944,
+                23088
+              ]
+            },
+            {
+              "ms": 5379,
+              "privateWS": 67403776,
+              "privateBytes": 144994304,
+              "sumWS": 345481216,
+              "pids": [
+                8504,
+                11384,
+                14988,
+                22084,
+                22596,
+                22944,
+                23088
+              ]
+            }
+          ]
+        },
+        {
+          "run": 2,
+          "invalidAttempts": [],
+          "controllerMs": 874,
+          "navigationMs": 960,
+          "success": true,
+          "http": 0,
+          "webError": 0,
+          "privateWS": 67571712.0,
+          "privateBytes": 145293312.0,
+          "sumWS": 346296320.0,
+          "browserPid": 20832,
+          "browserExitMs": 6249,
+          "samples": [
+            {
+              "ms": 1964,
+              "privateWS": 63516672,
+              "privateBytes": 138407936,
+              "sumWS": 324562944,
+              "pids": [
+                3292,
+                13180,
+                16316,
+                18180,
+                20832,
+                21836,
+                22036
+              ]
+            },
+            {
+              "ms": 2973,
+              "privateWS": 64565248,
+              "privateBytes": 141524992,
+              "sumWS": 329383936,
+              "pids": [
+                3292,
+                13180,
+                16316,
+                18180,
+                20832,
+                21836,
+                22036
+              ]
+            },
+            {
+              "ms": 3962,
+              "privateWS": 68104192,
+              "privateBytes": 145825792,
+              "sumWS": 346415104,
+              "pids": [
+                3292,
+                13180,
+                16316,
+                18180,
+                20832,
+                21836,
+                22036
+              ]
+            },
+            {
+              "ms": 4971,
+              "privateWS": 67821568,
+              "privateBytes": 145551360,
+              "sumWS": 346529792,
+              "pids": [
+                3292,
+                13180,
+                16316,
+                18180,
+                20832,
+                21836,
+                22036
+              ]
+            },
+            {
+              "ms": 5964,
+              "privateWS": 67571712,
+              "privateBytes": 145293312,
+              "sumWS": 346296320,
+              "pids": [
+                3292,
+                13180,
+                16316,
+                18180,
+                20832,
+                21836,
+                22036
+              ]
+            }
+          ]
+        },
+        {
+          "run": 3,
+          "invalidAttempts": [],
+          "controllerMs": 609,
+          "navigationMs": 687,
+          "success": true,
+          "http": 0,
+          "webError": 0,
+          "privateWS": 67371008.0,
+          "privateBytes": 149028864.0,
+          "sumWS": 345530368.0,
+          "browserPid": 12640,
+          "browserExitMs": 6306,
+          "samples": [
+            {
+              "ms": 1695,
+              "privateWS": 63234048,
+              "privateBytes": 142061568,
+              "sumWS": 323772416,
+              "pids": [
+                4152,
+                7412,
+                12640,
+                16284,
+                18864,
+                20048,
+                20632
+              ]
+            },
+            {
+              "ms": 2690,
+              "privateWS": 63254528,
+              "privateBytes": 142082048,
+              "sumWS": 324034560,
+              "pids": [
+                4152,
+                7412,
+                12640,
+                16284,
+                18864,
+                20048,
+                20632
+              ]
+            },
+            {
+              "ms": 3697,
+              "privateWS": 67620864,
+              "privateBytes": 149278720,
+              "sumWS": 345530368,
+              "pids": [
+                4152,
+                7412,
+                12640,
+                16284,
+                18864,
+                20048,
+                20632
+              ]
+            },
+            {
+              "ms": 4701,
+              "privateWS": 67371008,
+              "privateBytes": 149028864,
+              "sumWS": 345567232,
+              "pids": [
+                4152,
+                7412,
+                12640,
+                16284,
+                18864,
+                20048,
+                20632
+              ]
+            },
+            {
+              "ms": 5693,
+              "privateWS": 67497984,
+              "privateBytes": 149200896,
+              "sumWS": 345726976,
+              "pids": [
+                4152,
+                7412,
+                12640,
+                16284,
+                18864,
+                20048,
+                20632
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "duck",
+      "valid": 3,
+      "median": {
+        "controllerMs": 260.0,
+        "navigationMs": 2430.0,
+        "privateWS": 175341568.0,
+        "privateBytes": 294047744.0,
+        "sumWS": 498634752.0
+      },
+      "runs": [
+        {
+          "run": 1,
+          "invalidAttempts": [],
+          "controllerMs": 1415,
+          "navigationMs": 4133,
+          "success": true,
+          "http": 200,
+          "webError": 0,
+          "privateWS": 175341568.0,
+          "privateBytes": 294047744.0,
+          "sumWS": 495599616.0,
+          "browserPid": 16736,
+          "browserExitMs": 9819,
+          "samples": [
+            {
+              "ms": 5129,
+              "privateWS": 174288896,
+              "privateBytes": 291422208,
+              "sumWS": 482697216,
+              "pids": [
+                348,
+                3316,
+                16736,
+                18744,
+                19928,
+                21060,
+                23460
+              ]
+            },
+            {
+              "ms": 6135,
+              "privateWS": 172371968,
+              "privateBytes": 288555008,
+              "sumWS": 480120832,
+              "pids": [
+                348,
+                3316,
+                16736,
+                18744,
+                19928,
+                21060,
+                23460
+              ]
+            },
+            {
+              "ms": 7132,
+              "privateWS": 175341568,
+              "privateBytes": 294047744,
+              "sumWS": 495599616,
+              "pids": [
+                348,
+                3316,
+                16736,
+                18744,
+                19928,
+                21060,
+                23460
+              ]
+            },
+            {
+              "ms": 8140,
+              "privateWS": 176029696,
+              "privateBytes": 294899712,
+              "sumWS": 500678656,
+              "pids": [
+                348,
+                3316,
+                16736,
+                18744,
+                19928,
+                21060,
+                23460
+              ]
+            },
+            {
+              "ms": 9130,
+              "privateWS": 176295936,
+              "privateBytes": 295145472,
+              "sumWS": 501432320,
+              "pids": [
+                348,
+                3316,
+                16736,
+                18744,
+                19928,
+                21060,
+                23460
+              ]
+            }
+          ]
+        },
+        {
+          "run": 2,
+          "invalidAttempts": [],
+          "controllerMs": 241,
+          "navigationMs": 2430,
+          "success": true,
+          "http": 200,
+          "webError": 0,
+          "privateWS": 177942528.0,
+          "privateBytes": 296849408.0,
+          "sumWS": 500076544.0,
+          "browserPid": 5848,
+          "browserExitMs": 7753,
+          "samples": [
+            {
+              "ms": 3435,
+              "privateWS": 176754688,
+              "privateBytes": 293998592,
+              "sumWS": 487223296,
+              "pids": [
+                1540,
+                3224,
+                5848,
+                6644,
+                16564,
+                19580,
+                21604
+              ]
+            },
+            {
+              "ms": 4423,
+              "privateWS": 174829568,
+              "privateBytes": 290865152,
+              "sumWS": 484687872,
+              "pids": [
+                1540,
+                3224,
+                5848,
+                6644,
+                16564,
+                19580,
+                21604
+              ]
+            },
+            {
+              "ms": 5430,
+              "privateWS": 177942528,
+              "privateBytes": 296849408,
+              "sumWS": 500076544,
+              "pids": [
+                1540,
+                3224,
+                5848,
+                6644,
+                16564,
+                19580,
+                21604
+              ]
+            },
+            {
+              "ms": 6429,
+              "privateWS": 178630656,
+              "privateBytes": 297660416,
+              "sumWS": 505544704,
+              "pids": [
+                1540,
+                3224,
+                5848,
+                6644,
+                16564,
+                19580,
+                21604
+              ]
+            },
+            {
+              "ms": 7423,
+              "privateWS": 178642944,
+              "privateBytes": 297672704,
+              "sumWS": 505884672,
+              "pids": [
+                1540,
+                3224,
+                5848,
+                6644,
+                16564,
+                19580,
+                21604
+              ]
+            }
+          ]
+        },
+        {
+          "run": 3,
+          "invalidAttempts": [],
+          "controllerMs": 260,
+          "navigationMs": 2398,
+          "success": true,
+          "http": 200,
+          "webError": 0,
+          "privateWS": 170483712.0,
+          "privateBytes": 289660928.0,
+          "sumWS": 498634752.0,
+          "browserPid": 10580,
+          "browserExitMs": 8019,
+          "samples": [
+            {
+              "ms": 3410,
+              "privateWS": 169684992,
+              "privateBytes": 289366016,
+              "sumWS": 484380672,
+              "pids": [
+                2584,
+                10580,
+                14932,
+                16128,
+                16816,
+                18864,
+                21392
+              ]
+            },
+            {
+              "ms": 4415,
+              "privateWS": 170237952,
+              "privateBytes": 289447936,
+              "sumWS": 497868800,
+              "pids": [
+                2584,
+                10580,
+                14932,
+                16128,
+                16816,
+                18864,
+                21392
+              ]
+            },
+            {
+              "ms": 5407,
+              "privateWS": 170713088,
+              "privateBytes": 289882112,
+              "sumWS": 498745344,
+              "pids": [
+                2584,
+                10580,
+                14932,
+                16128,
+                16816,
+                18864,
+                21392
+              ]
+            },
+            {
+              "ms": 6408,
+              "privateWS": 170500096,
+              "privateBytes": 289677312,
+              "sumWS": 498634752,
+              "pids": [
+                2584,
+                10580,
+                14932,
+                16128,
+                16816,
+                18864,
+                21392
+              ]
+            },
+            {
+              "ms": 7414,
+              "privateWS": 170483712,
+              "privateBytes": 289660928,
+              "sumWS": 498638848,
+              "pids": [
+                2584,
+                10580,
+                14932,
+                16128,
+                16816,
+                18864,
+                21392
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

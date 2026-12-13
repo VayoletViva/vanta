@@ -1,0 +1,92 @@
+{
+  "old": "574904A6C1696ED24FDE73A69B12389CC34013BD9C31126D531C726D93111E7B",
+  "justification": "",
+  "current": "EF29792B807D39A6A46BCD47B9355C7501B4EA206CF3DFF3DDA4EE6A2AD69DB0",
+  "tolerancePercent": 5.0,
+  "rows": [
+    {
+      "scenario": "tabs5",
+      "metric": "privateWS",
+      "before": 133908480.0,
+      "after": 132771840.0,
+      "regression": false
+    },
+    {
+      "scenario": "tabs5",
+      "metric": "privateBytes",
+      "before": 280776704.0,
+      "after": 279490560.0,
+      "regression": false
+    },
+    {
+      "scenario": "tabs5",
+      "metric": "sumWS",
+      "before": 595531776.0,
+      "after": 593965056.0,
+      "regression": false
+    },
+    {
+      "scenario": "tabs5",
+      "metric": "peakPrivateWS",
+      "before": 134287360.0,
+      "after": 132820992.0,
+      "regression": false
+    },
+    {
+      "scenario": "tabs10",
+      "metric": "privateWS",
+      "before": 211228672.0,
+      "after": 207470592.0,
+      "regression": false
+    },
+    {
+      "scenario": "tabs10",
+      "metric": "privateBytes",
+      "before": 418519040.0,
+      "after": 419594240.0,
+      "regression": false
+    },
+    {
+      "scenario": "tabs10",
+      "metric": "sumWS",
+      "before": 907749376.0,
+      "after": 902834176.0,
+      "regression": false
+    },
+    {
+      "scenario": "tabs10",
+      "metric": "peakPrivateWS",
+      "before": 211243008.0,
+      "after": 207470592.0,
+      "regression": false
+    },
+    {
+      "scenario": "tabs21",
+      "metric": "privateWS",
+      "before": 372283392.0,
+      "after": 363616256.0,
+      "regression": false
+    },
+    {
+      "scenario": "tabs21",
+      "metric": "privateBytes",
+      "before": 712265728.0,
+      "after": 708411392.0,
+      "regression": false
+    },
+    {
+      "scenario": "tabs21",
+      "metric": "sumWS",
+      "before": 1582854144.0,
+      "after": 1577119744.0,
+      "regression": false
+    },
+    {
+      "scenario": "tabs21",
+      "metric": "peakPrivateWS",
+      "before": 372408320.0,
+      "after": 364232704.0,
+      "regression": false
+    }
+  ]
+}

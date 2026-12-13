@@ -1,0 +1,419 @@
+{
+  "date": "2026-12-13T12:15:52.6311229+05:00",
+  "summary": {
+    "runs": 3,
+    "sha256": "62BE8A7E371B74660415E967EA0E07E5A78A370460E17176DFE1B6D0322306FA",
+    "exeBytes": 187949568,
+    "frameMs": 922.0,
+    "privateWS": 103014400.0,
+    "privateBytes": 278331392.0,
+    "sumWS": 254992384.0,
+    "peakPrivateWS": 103755776.0,
+    "cpuOneCorePercent": 45.224312590448626,
+    "maxProcesses": 3.0
+  },
+  "records": [
+    {
+      "scenario": "servo-local-software",
+      "retries": 0,
+      "privateWS": 101482496.0,
+      "privateBytes": 278331392.0,
+      "sumWS": 251756544.0,
+      "peakPrivateWS": 101511168.0,
+      "cpuOneCorePercent": 28.851918465227815,
+      "maxProcesses": 3.0,
+      "samples": [
+        {
+          "ms": 17,
+          "pids": [
+            9492,
+            13784,
+            9888
+          ],
+          "privateWS": 96063488,
+          "privateBytes": 272547840,
+          "sumWS": 226799616
+        },
+        {
+          "ms": 438,
+          "pids": [
+            9492,
+            13784,
+            9888
+          ],
+          "privateWS": 98066432,
+          "privateBytes": 274284544,
+          "sumWS": 231591936
+        },
+        {
+          "ms": 859,
+          "pids": [
+            9492,
+            13784,
+            9888
+          ],
+          "privateWS": 101199872,
+          "privateBytes": 278024192,
+          "sumWS": 251285504
+        },
+        {
+          "ms": 1269,
+          "pids": [
+            9492,
+            13784,
+            9888
+          ],
+          "privateWS": 101228544,
+          "privateBytes": 278040576,
+          "sumWS": 251412480
+        },
+        {
+          "ms": 1676,
+          "pids": [
+            9492,
+            13784,
+            9888
+          ],
+          "privateWS": 101482496,
+          "privateBytes": 278331392,
+          "sumWS": 251699200
+        },
+        {
+          "ms": 2082,
+          "pids": [
+            9492,
+            13784,
+            9888
+          ],
+          "privateWS": 101482496,
+          "privateBytes": 278331392,
+          "sumWS": 251756544
+        },
+        {
+          "ms": 2502,
+          "pids": [
+            9492,
+            13784,
+            9888
+          ],
+          "privateWS": 101482496,
+          "privateBytes": 278331392,
+          "sumWS": 251756544
+        },
+        {
+          "ms": 2921,
+          "pids": [
+            9492,
+            13784,
+            9888
+          ],
+          "privateWS": 101482496,
+          "privateBytes": 278331392,
+          "sumWS": 251764736
+        },
+        {
+          "ms": 3340,
+          "pids": [
+            9492,
+            13784,
+            9888
+          ],
+          "privateWS": 101482496,
+          "privateBytes": 278331392,
+          "sumWS": 251764736
+        },
+        {
+          "ms": 3764,
+          "pids": [
+            9492,
+            13784,
+            9888
+          ],
+          "privateWS": 101486592,
+          "privateBytes": 278331392,
+          "sumWS": 251777024
+        },
+        {
+          "ms": 4187,
+          "pids": [
+            9492,
+            13784,
+            9888
+          ],
+          "privateWS": 101511168,
+          "privateBytes": 278347776,
+          "sumWS": 251826176
+        }
+      ],
+      "frameMs": 1100
+    },
+    {
+      "scenario": "servo-local-software",
+      "retries": 0,
+      "privateWS": 103014400.0,
+      "privateBytes": 277303296.0,
+      "sumWS": 285569024.0,
+      "peakPrivateWS": 103755776.0,
+      "cpuOneCorePercent": 60.832732516222066,
+      "maxProcesses": 3.0,
+      "samples": [
+        {
+          "ms": 6,
+          "pids": [
+            19240,
+            5360,
+            4772
+          ],
+          "privateWS": 94941184,
+          "privateBytes": 268460032,
+          "sumWS": 257101824
+        },
+        {
+          "ms": 420,
+          "pids": [
+            19240,
+            5360,
+            4772
+          ],
+          "privateWS": 96739328,
+          "privateBytes": 270086144,
+          "sumWS": 258908160
+        },
+        {
+          "ms": 830,
+          "pids": [
+            19240,
+            5360,
+            4772
+          ],
+          "privateWS": 102359040,
+          "privateBytes": 276639744,
+          "sumWS": 284291072
+        },
+        {
+          "ms": 1247,
+          "pids": [
+            19240,
+            5360,
+            4772
+          ],
+          "privateWS": 102780928,
+          "privateBytes": 277065728,
+          "sumWS": 285278208
+        },
+        {
+          "ms": 1667,
+          "pids": [
+            19240,
+            5360,
+            4772
+          ],
+          "privateWS": 102948864,
+          "privateBytes": 277233664,
+          "sumWS": 285495296
+        },
+        {
+          "ms": 2085,
+          "pids": [
+            19240,
+            5360,
+            4772
+          ],
+          "privateWS": 103014400,
+          "privateBytes": 277303296,
+          "sumWS": 285569024
+        },
+        {
+          "ms": 2492,
+          "pids": [
+            19240,
+            5360,
+            4772
+          ],
+          "privateWS": 103030784,
+          "privateBytes": 277319680,
+          "sumWS": 285585408
+        },
+        {
+          "ms": 2910,
+          "pids": [
+            19240,
+            5360,
+            4772
+          ],
+          "privateWS": 103063552,
+          "privateBytes": 277352448,
+          "sumWS": 285626368
+        },
+        {
+          "ms": 3330,
+          "pids": [
+            19240,
+            5360,
+            4772
+          ],
+          "privateWS": 103157760,
+          "privateBytes": 277434368,
+          "sumWS": 285802496
+        },
+        {
+          "ms": 3751,
+          "pids": [
+            19240,
+            5360,
+            4772
+          ],
+          "privateWS": 103710720,
+          "privateBytes": 277979136,
+          "sumWS": 286343168
+        },
+        {
+          "ms": 4167,
+          "pids": [
+            19240,
+            5360,
+            4772
+          ],
+          "privateWS": 103755776,
+          "privateBytes": 278085632,
+          "sumWS": 286416896
+        }
+      ],
+      "frameMs": 755
+    },
+    {
+      "scenario": "servo-local-software",
+      "retries": 0,
+      "privateWS": 103817216.0,
+      "privateBytes": 279474176.0,
+      "sumWS": 254992384.0,
+      "peakPrivateWS": 103817216.0,
+      "cpuOneCorePercent": 45.224312590448626,
+      "maxProcesses": 3.0,
+      "samples": [
+        {
+          "ms": 7,
+          "pids": [
+            23920,
+            2112,
+            6196
+          ],
+          "privateWS": 96165888,
+          "privateBytes": 271228928,
+          "sumWS": 226848768
+        },
+        {
+          "ms": 419,
+          "pids": [
+            23920,
+            2112,
+            6196
+          ],
+          "privateWS": 98996224,
+          "privateBytes": 274173952,
+          "sumWS": 238768128
+        },
+        {
+          "ms": 840,
+          "pids": [
+            23920,
+            2112,
+            6196
+          ],
+          "privateWS": 102551552,
+          "privateBytes": 278212608,
+          "sumWS": 253222912
+        },
+        {
+          "ms": 1259,
+          "pids": [
+            23920,
+            2112,
+            6196
+          ],
+          "privateWS": 103452672,
+          "privateBytes": 279109632,
+          "sumWS": 254566400
+        },
+        {
+          "ms": 1680,
+          "pids": [
+            23920,
+            2112,
+            6196
+          ],
+          "privateWS": 103817216,
+          "privateBytes": 279474176,
+          "sumWS": 254992384
+        },
+        {
+          "ms": 2101,
+          "pids": [
+            23920,
+            2112,
+            6196
+          ],
+          "privateWS": 103817216,
+          "privateBytes": 279474176,
+          "sumWS": 254992384
+        },
+        {
+          "ms": 2523,
+          "pids": [
+            23920,
+            2112,
+            6196
+          ],
+          "privateWS": 103817216,
+          "privateBytes": 279474176,
+          "sumWS": 254992384
+        },
+        {
+          "ms": 2937,
+          "pids": [
+            23920,
+            2112,
+            6196
+          ],
+          "privateWS": 103817216,
+          "privateBytes": 279474176,
+          "sumWS": 254992384
+        },
+        {
+          "ms": 3343,
+          "pids": [
+            23920,
+            2112,
+            6196
+          ],
+          "privateWS": 103817216,
+          "privateBytes": 279474176,
+          "sumWS": 254992384
+        },
+        {
+          "ms": 3748,
+          "pids": [
+            23920,
+            2112,
+            6196
+          ],
+          "privateWS": 103817216,
+          "privateBytes": 279474176,
+          "sumWS": 254992384
+        },
+        {
+          "ms": 4153,
+          "pids": [
+            23920,
+            2112,
+            6196
+          ],
+          "privateWS": 103817216,
+          "privateBytes": 279474176,
+          "sumWS": 254992384
+        }
+      ],
+      "frameMs": 922
+    }
+  ]
+}

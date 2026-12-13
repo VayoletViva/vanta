@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="VANTA ECLIPSE">
+  <defs><radialGradient id="ring"><stop offset=".72" stop-color="#080808"/><stop offset=".8" stop-color="#3B82F6"/><stop offset="1" stop-color="#080808"/></radialGradient></defs>
+  <rect width="128" height="128" rx="30" fill="#080808"/>
+  <circle cx="64" cy="64" r="52" fill="url(#ring)"/>
+  <path d="M17 77 Q-5 101 65 78 T110 52" fill="none" stroke="#3B82F6" stroke-width="4"/>
+  <path d="M47 49 64 78 81 49" fill="none" stroke="#fff" stroke-width="6"/>
+</svg>

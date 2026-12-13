@@ -1,0 +1,31 @@
+name: VANTA ECLIPSE probe
+on:
+  workflow_dispatch:
+  push:
+    paths: ['editions/eclipse/**', '.github/workflows/eclipse.yml']
+  pull_request:
+    paths: ['editions/eclipse/**', '.github/workflows/eclipse.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    defaults:
+      run:
+        working-directory: editions/eclipse
+    steps:
+      - uses: actions/checkout@v6
+      - run: rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal --component rustfmt,clippy
+      - run: rustup default stable-x86_64-pc-windows-msvc
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cargo/registry
+          key: eclipse-msvc-${{ hashFiles('editions/eclipse/Cargo.lock') }}
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo build --locked --release
+      - uses: actions/upload-artifact@v6
+        with:
+          name: vanta-eclipse-probe-x64
+          path: editions/eclipse/target/release/vanta-eclipse.exe
+          if-no-files-found: error

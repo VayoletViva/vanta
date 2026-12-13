@@ -1,0 +1,247 @@
+{
+  "sha256": "370BD5FEF5C5453D12A879EB7D9E9B97BD48BAFC04A3844B4B5691F1A352EFA3",
+  "records": [
+    {
+      "run": 1,
+      "processes": [
+        {
+          "id": 2952,
+          "role": "gpu-process",
+          "privateWS": 30199808,
+          "privateBytes": 134344704,
+          "sumWS": 83038208
+        },
+        {
+          "id": 3480,
+          "role": "browser",
+          "privateWS": 37076992,
+          "privateBytes": 46850048,
+          "sumWS": 142266368
+        },
+        {
+          "id": 4244,
+          "role": "shell",
+          "privateWS": 2736128,
+          "privateBytes": 3866624,
+          "sumWS": 24346624
+        },
+        {
+          "id": 5308,
+          "role": "renderer",
+          "privateWS": 34992128,
+          "privateBytes": 48001024,
+          "sumWS": 80752640
+        },
+        {
+          "id": 6320,
+          "role": "utility",
+          "privateWS": 60555264,
+          "privateBytes": 70832128,
+          "sumWS": 94060544
+        },
+        {
+          "id": 10312,
+          "role": "renderer",
+          "privateWS": 203055104,
+          "privateBytes": 220483584,
+          "sumWS": 311259136
+        },
+        {
+          "id": 10600,
+          "role": "utility",
+          "privateWS": 2961408,
+          "privateBytes": 7737344,
+          "sumWS": 21417984
+        },
+        {
+          "id": 16368,
+          "role": "crashpad-handler",
+          "privateWS": 1830912,
+          "privateBytes": 2908160,
+          "sumWS": 11030528
+        },
+        {
+          "id": 22180,
+          "role": "utility",
+          "privateWS": 9773056,
+          "privateBytes": 15032320,
+          "sumWS": 46493696
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "processes": [
+        {
+          "id": 6288,
+          "role": "renderer",
+          "privateWS": 69439488,
+          "privateBytes": 84733952,
+          "sumWS": 116068352
+        },
+        {
+          "id": 7680,
+          "role": "utility",
+          "privateWS": 60538880,
+          "privateBytes": 70807552,
+          "sumWS": 94052352
+        },
+        {
+          "id": 8148,
+          "role": "utility",
+          "privateWS": 2969600,
+          "privateBytes": 7745536,
+          "sumWS": 21422080
+        },
+        {
+          "id": 9728,
+          "role": "shell",
+          "privateWS": 2752512,
+          "privateBytes": 3862528,
+          "sumWS": 24342528
+        },
+        {
+          "id": 16900,
+          "role": "crashpad-handler",
+          "privateWS": 1835008,
+          "privateBytes": 2920448,
+          "sumWS": 11046912
+        },
+        {
+          "id": 20852,
+          "role": "renderer",
+          "privateWS": 200355840,
+          "privateBytes": 216535040,
+          "sumWS": 309125120
+        },
+        {
+          "id": 23128,
+          "role": "utility",
+          "privateWS": 9502720,
+          "privateBytes": 14757888,
+          "sumWS": 46206976
+        },
+        {
+          "id": 23260,
+          "role": "gpu-process",
+          "privateWS": 37007360,
+          "privateBytes": 142581760,
+          "sumWS": 94347264
+        },
+        {
+          "id": 24448,
+          "role": "browser",
+          "privateWS": 37031936,
+          "privateBytes": 46772224,
+          "sumWS": 142143488
+        }
+      ]
+    },
+    {
+      "run": 3,
+      "processes": [
+        {
+          "id": 2388,
+          "role": "unknown",
+          "privateWS": 5857280,
+          "privateBytes": 35340288,
+          "sumWS": 58875904
+        },
+        {
+          "id": 2784,
+          "role": "renderer",
+          "privateWS": 201719808,
+          "privateBytes": 217104384,
+          "sumWS": 309841920
+        },
+        {
+          "id": 3532,
+          "role": "utility",
+          "privateWS": 60563456,
+          "privateBytes": 70832128,
+          "sumWS": 94089216
+        },
+        {
+          "id": 8588,
+          "role": "crashpad-handler",
+          "privateWS": 1830912,
+          "privateBytes": 2912256,
+          "sumWS": 11038720
+        },
+        {
+          "id": 11472,
+          "role": "renderer",
+          "privateWS": 72740864,
+          "privateBytes": 87232512,
+          "sumWS": 119394304
+        },
+        {
+          "id": 16620,
+          "role": "utility",
+          "privateWS": 9699328,
+          "privateBytes": 14954496,
+          "sumWS": 46444544
+        },
+        {
+          "id": 18604,
+          "role": "utility",
+          "privateWS": 3014656,
+          "privateBytes": 7802880,
+          "sumWS": 21483520
+        },
+        {
+          "id": 19060,
+          "role": "shell",
+          "privateWS": 2760704,
+          "privateBytes": 3817472,
+          "sumWS": 24375296
+        },
+        {
+          "id": 24108,
+          "role": "gpu-process",
+          "privateWS": 31014912,
+          "privateBytes": 135110656,
+          "sumWS": 83816448
+        },
+        {
+          "id": 24396,
+          "role": "browser",
+          "privateWS": 37142528,
+          "privateBytes": 46915584,
+          "sumWS": 142110720
+        }
+      ]
+    }
+  ],
+  "summary": [
+    {
+      "role": "browser",
+      "privateWS": 37076992.0
+    },
+    {
+      "role": "crashpad-handler",
+      "privateWS": 1830912.0
+    },
+    {
+      "role": "gpu-process",
+      "privateWS": 31014912.0
+    },
+    {
+      "role": "renderer",
+      "privateWS": 269795328.0
+    },
+    {
+      "role": "shell",
+      "privateWS": 2752512.0
+    },
+    {
+      "role": "unknown",
+      "privateWS": 0.0
+    },
+    {
+      "role": "utility",
+      "privateWS": 73277440.0
+    }
+  ],
+  "date": "2026-12-13T11:35:27.7217138+05:00"
+}

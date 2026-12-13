@@ -1,0 +1,27 @@
+{
+  "summary": [
+    {
+      "mode": "default",
+      "catalogPrivateWS": 404484096.0,
+      "catalogPrivateBytes": 572342272.0,
+      "navigationMs": 2854.0,
+      "idlePrivateWS": 318205952.0,
+      "idlePrivateBytes": 482459648.0,
+      "idleSumWS": 743469056.0,
+      "idlePeakPrivateWS": 410959872.0,
+      "idleCPU": 1.6963859781875608
+    },
+    {
+      "mode": "compact",
+      "catalogPrivateWS": 356069376.0,
+      "catalogPrivateBytes": 525660160.0,
+      "navigationMs": 2924.0,
+      "idlePrivateWS": 307527680.0,
+      "idlePrivateBytes": 468819968.0,
+      "idleSumWS": 730054656.0,
+      "idlePeakPrivateWS": 355078144.0,
+      "idleCPU": 1.6429803663846216
+    }
+  ],
+  "sha256": "370BD5FEF5C5453D12A879EB7D9E9B97BD48BAFC04A3844B4B5691F1A352EFA3"
+}

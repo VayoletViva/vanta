@@ -1,0 +1,106 @@
+{
+  "date": "2026-12-13T07:17:50.9673952+05:00",
+  "os": "Microsoft Windows NT 10.0.26300.0",
+  "exeBytes": 601088,
+  "sha256": "574904A6C1696ED24FDE73A69B12389CC34013BD9C31126D531C726D93111E7B",
+  "scenarios": [
+    {
+      "name": "plugin",
+      "valid": 1,
+      "median": null,
+      "runs": [
+        {
+          "run": 1,
+          "invalidAttempts": [],
+          "controllerMs": 342,
+          "navigationMs": 1498,
+          "success": true,
+          "http": 200,
+          "webError": 0,
+          "privateWS": 80650240.0,
+          "privateBytes": 180809728.0,
+          "sumWS": 357675008.0,
+          "browserPid": 11172,
+          "browserExitMs": 7174,
+          "samples": [
+            {
+              "ms": 2517,
+              "privateWS": 77324288,
+              "privateBytes": 175071232,
+              "sumWS": 338419712,
+              "pids": [
+                5248,
+                6204,
+                9520,
+                11172,
+                14528,
+                16900,
+                19608
+              ]
+            },
+            {
+              "ms": 3516,
+              "privateWS": 76595200,
+              "privateBytes": 173977600,
+              "sumWS": 337580032,
+              "pids": [
+                5248,
+                6204,
+                9520,
+                11172,
+                14528,
+                16900,
+                19608
+              ]
+            },
+            {
+              "ms": 4515,
+              "privateWS": 80650240,
+              "privateBytes": 180809728,
+              "sumWS": 357675008,
+              "pids": [
+                5248,
+                6204,
+                9520,
+                11172,
+                14528,
+                16900,
+                19608
+              ]
+            },
+            {
+              "ms": 5517,
+              "privateWS": 80912384,
+              "privateBytes": 181121024,
+              "sumWS": 359190528,
+              "pids": [
+                5248,
+                6204,
+                9520,
+                11172,
+                14528,
+                16900,
+                19608
+              ]
+            },
+            {
+              "ms": 6516,
+              "privateWS": 80797696,
+              "privateBytes": 181022720,
+              "sumWS": 359092224,
+              "pids": [
+                5248,
+                6204,
+                9520,
+                11172,
+                14528,
+                16900,
+                19608
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+name: VANTA BLACKOUT
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  shell:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v6
+      - run: rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal --component clippy,rustfmt
+      - run: rustup default stable-x86_64-pc-windows-msvc
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cargo/registry
+          key: vanta-msvc-${{ hashFiles('**/Cargo.lock') }}
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: cargo build --locked --release
+      - run: cargo build --locked --manifest-path arena/webview2/Cargo.toml
+      - shell: pwsh
+        run: |
+          $exe = Get-Item target/release/vanta.exe
+          Get-FileHash $exe.FullName | Format-List | Out-File target/release/build.txt
+          "EXE bytes = $($exe.Length)" | Add-Content target/release/build.txt
+          if ($exe.Length -ge 5000000) { throw 'Shell size target missed' }
+          ./package-preview.ps1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: vanta-blackout-x64
+          path: |
+            target/release/vanta.exe
+            target/release/build.txt
+            dist/preview/*.zip
+            dist/preview/*.sha256
+      - uses: actions/upload-artifact@v6
+        with:
+          name: historical-local-measurements
+          path: |
+            reports/*.json
+            TRINITY.md
+            PHASE6.md
+  preview:
+    needs: shell
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/preview-')
+    permissions:
+      contents: write
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: vanta-blackout-x64
+          path: artifacts
+      - name: Create draft preview for an explicit preview tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files=(Get-ChildItem artifacts/dist/preview -File).FullName
+          if ($files.Count -ne 2) { throw 'Missing preview package' }
+          gh release create "$env:GITHUB_REF_NAME" --verify-tag --draft --prerelease --notes-file PREVIEW.txt @files
