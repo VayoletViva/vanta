@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        trial: ${{ fromJSON((github.event_name == 'push' || inputs.suite == 'warm') && '["slice","threshold"]' || inputs.suite == 'allocator' && '["allocator"]' || inputs.suite == 'nursery' && '["4096","32768"]' || '["4096","32768","allocator","slice","threshold"]') }}
+        trial: ${{ fromJSON(github.event_name == 'push' && '["threshold"]' || inputs.suite == 'warm' && '["slice","threshold"]' || inputs.suite == 'allocator' && '["allocator"]' || inputs.suite == 'nursery' && '["4096","32768"]' || '["4096","32768","allocator","slice","threshold"]') }}
     runs-on: windows-2025
     timeout-minutes: 32
     steps:
@@ -42,8 +42,13 @@ jobs:
           $trial=if($env:TRIAL -eq 'allocator'){@{AllocatorTrial=$true}}
           elseif($env:TRIAL -in 'slice','threshold'){@{WarmGc=$env:TRIAL}}
           else{@{NurseryKiB=[int]$env:TRIAL}}
-          foreach($page in 'google','home','example'){
-            ./bench/eclipse-search.ps1 -Launcher ./app/VANTA-ECLIPSE.exe -Page $page @trial -Report "results/$page.json"
+          foreach($page in 'home','google','example'){
+            try {
+              ./bench/eclipse-search.ps1 -Launcher ./app/VANTA-ECLIPSE.exe -Page $page @trial -Report "results/$page.json"
+            } catch {
+              Write-Host "::error::$page sampling failed at line $($_.InvocationInfo.ScriptLineNumber) $($_.Exception.Message)"
+              throw
+            }
           }
       - name: Check process totals and render report
         env:
