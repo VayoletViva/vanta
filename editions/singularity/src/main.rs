@@ -27,18 +27,39 @@ struct Probe {
     complete: Cell<bool>,
     frame_pending: Cell<bool>,
     result: Cell<Option<String>>,
+    failure: Cell<Option<String>>,
 }
-fn cancel_http(load: servo::WebResourceLoad) {
-    let url = load.request().url.as_url().clone();
-    load.intercept(servo::WebResourceResponse::new(url))
-        .cancel();
+fn allowed(page: &url::Url, url: &url::Url, redirect: bool) -> bool {
+    !redirect
+        && url.scheme() == "data"
+        && (url == page
+            || url.as_str() == include_str!("../assets/logo.uri").trim()
+            || url.as_str() == include_str!("../assets/silence.uri").trim()
+            || url.as_str().starts_with("data:audio/wav;base64,"))
+}
+impl Probe {
+    fn filter(&self, load: servo::WebResourceLoad) {
+        let request = load.request();
+        let url = request.url.as_url();
+        // Servo 0.9 intercepts data: before its local protocol handler too.
+        if !allowed(&self.page, url, request.is_redirect) {
+            let response = servo::WebResourceResponse::new(url.clone());
+            load.intercept(response).cancel();
+        }
+    }
 }
 impl servo::ServoDelegate for Probe {
     fn load_web_resource(&self, load: servo::WebResourceLoad) {
-        cancel_http(load);
+        self.filter(load);
+    }
+    fn notify_error(&self, error: servo::ServoError) {
+        self.failure.set(Some(format!("Servo error: {error:?}")));
     }
 }
 impl servo::WebViewDelegate for Probe {
+    fn notify_crashed(&self, _: WebView, reason: String, _: Option<String>) {
+        self.failure.set(Some(reason));
+    }
     fn request_navigation(&self, _: WebView, request: servo::NavigationRequest) {
         if request.url == self.page {
             request.allow();
@@ -47,11 +68,14 @@ impl servo::WebViewDelegate for Probe {
         }
     }
     fn load_web_resource(&self, _: WebView, load: servo::WebResourceLoad) {
-        cancel_http(load);
+        self.filter(load);
     }
     fn notify_load_status_changed(&self, _: WebView, status: LoadStatus) {
         if matches!(status, LoadStatus::Complete) {
             self.complete.set(true);
+            self.frame_pending.set(true);
+        } else if matches!(status, LoadStatus::Stopped) {
+            self.failure.set(Some("Local load stopped".into()));
         }
     }
     fn notify_new_frame_ready(&self, _: WebView) {
@@ -113,6 +137,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         complete: Cell::new(false),
         frame_pending: Cell::new(false),
         result: Cell::new(None),
+        failure: Cell::new(None),
     });
     servo.set_delegate(listener.clone());
     let tab = WebViewBuilder::new(&servo, context.clone())
@@ -124,9 +149,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut painted = false;
     loop {
         servo.spin_event_loop();
+        if let Some(reason) = listener.failure.take() {
+            return Err(reason.into());
+        }
         if listener.frame_pending.replace(false) {
             tab.paint();
-            if capture {
+            if capture && listener.complete.get() {
                 let size = servo::DeviceIntSize::new(960, 540);
                 let frame = context
                     .read_to_image(servo::DeviceIntRect::from_size(size))
@@ -196,7 +224,11 @@ fn main() -> Result<(), Box<dyn Error>> {
             break;
         }
         if start.elapsed() > Duration::from_secs(90) {
-            return Err("No confirmed complete frame".into());
+            return Err(format!(
+                "No confirmed frame: complete={}, painted={painted}",
+                listener.complete.get()
+            )
+            .into());
         }
         thread::park_timeout(Duration::from_millis(250));
     }
@@ -204,4 +236,32 @@ fn main() -> Result<(), Box<dyn Error>> {
     drop(servo);
     drop(context);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::allowed;
+    use url::Url;
+
+    #[test]
+    fn only_local_fixtures_and_no_redirects() {
+        let page = Url::parse("data:text/html,test").unwrap();
+        assert!(allowed(&page, &page, false));
+        assert!(!allowed(&page, &page, true));
+        for value in [
+            include_str!("../assets/logo.uri"),
+            include_str!("../assets/silence.uri"),
+            "data:audio/wav;base64,UklGRg==",
+        ] {
+            assert!(allowed(&page, &Url::parse(value).unwrap(), false));
+        }
+        for value in [
+            "https://example.invalid/",
+            "file:///test",
+            "data:text/html,other",
+            "data:image/png;base64,other",
+        ] {
+            assert!(!allowed(&page, &Url::parse(value).unwrap(), false));
+        }
+    }
 }
