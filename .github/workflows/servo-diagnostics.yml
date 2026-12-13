@@ -15,7 +15,7 @@ jobs:
     steps:
       - name: Summarize failed CI steps without running repository code
         env:
-          RUN_ID: ${{ github.event.workflow_run.id || '49108045027' }}
+          RUN_ID: ${{ github.event.workflow_run.id || '49111248187' }}
           GH_TOKEN: ${{ github.token }}
         run: |
           [[ "$RUN_ID" =~ ^[0-9]+$ ]]
@@ -31,10 +31,14 @@ jobs:
               if path.is_symlink() or not path.is_file(): continue
               with path.open(errors="replace") as log:
                   lines = [re.sub(r'\x1b\[[0-9;]*m', '', s.split("\t")[-1]).strip() for s in log]
-              matches = [s for s in lines if re.search(r'(?i)(\berror[:\[ ]|panicked at|failed to|duration \(s\)|loadeddata:|could not compile|timed out|no space left|assertion failed|out of memory|fatal:)',s) and not re.search(r'(?i)(token|password|authorization|secret|::error::)',s)]
-              if path.name == 'engine.txt':
+              matches = [s for s in lines if re.search(r'(?i)(?<![-:])(\berror[:\[ ]|panicked at|failed to|duration \(s\)|loadeddata:|could not compile|timed out|no space left|assertion failed|stack backtrace|unwrap|critical|gstreamer warning|out of memory|fatal:)',s) and not re.search(r'(?i)(token|password|authorization|secret|::error::)',s)]
+              for i, line in enumerate(lines):
+                  if 'panicked at' in line:
+                      matches = lines[i:i+5]
+                      break
+              if not matches and path.name == 'engine.txt':
                   matches += [s for s in lines[-10:] if not re.search(r'(?i)(token|password|authorization|secret|::error::)',s)]
-              for s in (matches[:2]+matches[-7:] if len(matches)>9 else matches):
+              for s in (matches[:5]+matches[-4:] if len(matches)>9 else matches):
                   s = s.replace("%","%25").replace("\r","").replace("\n","")
                   print("::notice title=Engine " + os.environ["RUN_ID"] + "::" + s[:320])
           PY
