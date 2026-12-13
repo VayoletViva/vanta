@@ -125,10 +125,10 @@ $rows=foreach($round in 1..3){
             if($i -lt 45){
                 $row.titleMs=$clock.ElapsedMilliseconds
                 Start-Sleep -Seconds 7
-                $measurement=Measure-VantaGroup "$Page-$mode" 12 500
+                $measurement=Measure-VantaGroup "$Page-$mode" 12 500 -Gecko
                 if($Page -eq 'google'){
                     Start-Sleep -Seconds 47
-                    $idle=Measure-VantaGroup "$Page-$mode-idle" 12 500
+                    $idle=Measure-VantaGroup "$Page-$mode-idle" 12 500 -Gecko
                     if($idle.maxProcesses -lt 3 -or $browser.Id -notin [VantaGroup]::Tree($p.Id)){throw 'Lost browser at idle'}
                     $row.idle=$idle
                 }

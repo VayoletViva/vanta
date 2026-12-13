@@ -25,6 +25,22 @@ public static class VantaGroup {
     [DllImport("kernel32",SetLastError=true)]static extern bool Process32NextW(IntPtr h,ref Entry e);
     [DllImport("kernel32",SetLastError=true)]static extern bool CloseHandle(IntPtr h);
     [DllImport("kernel32",SetLastError=true)]static extern bool K32GetProcessMemoryInfo(IntPtr h,ref Counters c,uint size);
+    [DllImport("kernel32",SetLastError=true)]static extern IntPtr OpenProcess(uint access,bool inherit,int pid);
+    [DllImport("kernel32",SetLastError=true)]static extern bool GetProcessTimes(IntPtr h,out long created,out long exited,out long kernel,out long user);
+    public static long[] ReadForGecko(int id){
+        // PROCESS_QUERY_LIMITED_INFORMATION only. Never request process control.
+        var h=OpenProcess(0x1000,false,id);
+        if(h==IntPtr.Zero)throw new Win32Exception(Marshal.GetLastWin32Error(),$"Cannot query Gecko PID {id}");
+        try{
+            var c=new Counters();c.cb=(uint)Marshal.SizeOf(c);
+            if(!K32GetProcessMemoryInfo(h,ref c,c.cb))throw new Win32Exception(Marshal.GetLastWin32Error(),$"No memory counters for PID {id}");
+            long created,exited,kernel,user;
+            if(!GetProcessTimes(h,out created,out exited,out kernel,out user))throw new Win32Exception();
+            if((c.resident==0 && c.ws!=0) || c.resident>c.ws)
+                throw new Exception($"Invalid Gecko sample PID {id}");
+            return new long[]{(long)c.resident,(long)c.commit,(long)c.ws,kernel+user,c.faults,created};
+        }finally{CloseHandle(h);}
+    }
     public static int[] Tree(int root){
         var h=CreateToolhelp32Snapshot(2,0);
         if(h==new IntPtr(-1))throw new Win32Exception();
@@ -55,7 +71,7 @@ function Get-OvermatchMedian([double[]]$Values){
     [array]::Sort($Values)
     ($Values[($Values.Count-1) -shr 1]+$Values[$Values.Count -shr 1])/2
 }
-function Measure-VantaGroup([string]$Case,[int]$Count=5,[int]$Interval=400){
+function Measure-VantaGroup([string]$Case,[int]$Count=5,[int]$Interval=400,[switch]$Gecko){
     $last=@{}
     $skipped=0
     $cpu=0
@@ -68,7 +84,8 @@ function Measure-VantaGroup([string]$Case,[int]$Count=5,[int]$Interval=400){
                 $ids=[VantaGroup]::Tree($p.Id)
                 $now=@{};$ws=0L;$private=0L;$commit=0L;$nonresident=@()
                 foreach($id in $ids){
-                    $m=[VantaGroup]::Read($id)
+                    if($Gecko){$m=[VantaGroup]::ReadForGecko($id)}
+                    else{$m=[VantaGroup]::Read($id)}
                     if(!$m[2]){
                         if($id -eq $p.Id){throw 'Root process has no working set'}
                         # A zero total WS bounds private WS to zero. Still count commit and CPU.
@@ -84,7 +101,7 @@ function Measure-VantaGroup([string]$Case,[int]$Count=5,[int]$Interval=400){
             }
         }
         foreach($id in $ids){
-            if($last.ContainsKey($id)){
+            if($last.ContainsKey($id) -and (!$Gecko -or $last[$id][5] -eq $now[$id][5])){
                 $cpu+=[Math]::Max(0L,[long]($now[$id][3]-$last[$id][3]))
                 $faults+=[Math]::Max(0L,[long]($now[$id][4]-$last[$id][4]))
             }
