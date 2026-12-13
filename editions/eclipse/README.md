@@ -1,5 +1,7 @@
 # VANTA ECLIPSE · Windows x64
 
+[Сравнение настроек SpiderMonkey и mozjemalloc](GECKO-MEMORY.md) содержит результаты для одной версии Gecko и инструкции для повторения на GitHub Actions.
+
 Скачайте архив VANTA-ECLIPSE-win64.zip из успешного запуска [ECLIPSE portable](https://github.com/VayoletViva/vanta/actions/workflows/eclipse-portable.yml). Распакуйте целиком и откройте VANTA-ECLIPSE.exe. Папка runtime содержит собственную сборку Gecko и должна лежать рядом с приложением. Системный Firefox не требуется. Каталог данных — %LOCALAPPDATA%\VANTA\EclipseStandalone\Profile. Старые профили автоматически не переносятся.
 
 Лаунчер имеет графическую подсистему Windows. Настройка VANTA_FIREFOX применяется только с --test для сравнительных измерений в EclipseTest. Рабочий запуск игнорирует её. В диспетчере задач движок внутри runtime сохраняет имя firefox.exe. Проверка пакета в GitHub Actions сверяет путь процесса и заголовок окна перед публикацией ZIP.
