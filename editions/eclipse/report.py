@@ -51,6 +51,14 @@ def render(data, key, title):
     if key == "data":
         rows.append(("До заголовка · мс", [median(r["titleMs"] for r in group) for group in runs]))
     table(rows)
+    if data["control"].startswith("warm-"):
+        both = sum(a[key]["privateWS"] > b[key]["privateWS"] and
+                   a[key]["privateBytes"] > b[key]["privateBytes"]
+                   for a,b in zip(*(sorted(g, key=lambda x:x["round"]) for g in runs)))
+        responsive = sum(not r["responding"] for group in runs for r in group)
+        out.append(f"<p>После прогрева обе метрики ниже в {both} из 3 пар. Без отклика: {responsive}.</p>")
+        costs = " ".join(f"{label} {a:.2f}/{b:.2f}" for label,(a,b) in rows)
+        print(f"::notice::{title} matched {both}/3 unresponsive {responsive} {costs}")
     for field, name in (("privateWS","Private WS"), ("privateBytes","Private Bytes")):
         render_roles(runs, key, title, field, name)
     out.append("</section>")
@@ -80,6 +88,8 @@ def render_roles(runs, key, title, field, name):
 
 
 experiments = {"ECLIPSE before lean.js": "Отключение служб новой вкладки",
+               "warm-slice": "Повторный старт · бюджет шага GC 5 и 4 мс",
+               "warm-threshold": "Повторный старт · порог GC 27 и 16 МиБ",
                "mozjemalloc-f": "mozjemalloc · вдвое меньший резерв свободных страниц",
                "nursery-4096": "SpiderMonkey · лимит nursery 64 и 4 МиБ",
                "nursery-32768": "SpiderMonkey · лимит nursery 64 и 32 МиБ"}
