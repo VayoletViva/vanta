@@ -48,8 +48,8 @@ jobs:
         run: |
           $env:PATH="$env:LOCALAPPDATA\VantaTools\gst\bin;$env:PATH"
           1..5 | ForEach-Object {
-            & ./VANTA-SINGULARITY-EOS.exe --codec-probe
-            if($LASTEXITCODE){throw "Failed shutdown on iteration $_"}
+            $probe=Start-Process -FilePath ./VANTA-SINGULARITY-EOS.exe -ArgumentList '--codec-probe' -WindowStyle Hidden -PassThru
+            if(!$probe.WaitForExit(45000) -or $probe.ExitCode -ne 0){throw "Failed shutdown on iteration $_"}
           }
       - uses: actions/upload-artifact@v6
         if: always()

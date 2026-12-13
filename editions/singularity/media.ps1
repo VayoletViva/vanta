@@ -28,9 +28,25 @@ try{
         $exe=Get-Item ./target/debug/vanta-singularity.exe
         & "$PSScriptRoot/stage-angle.ps1"
     }
-    & $exe.FullName --codec-probe
-    & $exe.FullName --decode-probe
-    & $exe.FullName --opus-probe
+    # A Windows GUI executable can return control to the shell before it exits.
+    foreach($flag in '--codec-probe','--decode-probe','--opus-probe'){
+        $info=[Diagnostics.ProcessStartInfo]::new($exe.FullName,$flag)
+        $info.UseShellExecute=$false
+        $info.RedirectStandardOutput=$true
+        $info.RedirectStandardError=$true
+        $proc=[Diagnostics.Process]::Start($info)
+        try{
+            $stdout=$proc.StandardOutput.ReadToEndAsync()
+            $stderr=$proc.StandardError.ReadToEndAsync()
+            if(!$proc.WaitForExit(90000)){
+                $proc.Kill($true)
+                throw "Timeout during $flag"
+            }
+            $stdout.GetAwaiter().GetResult()
+            $stderr.GetAwaiter().GetResult()
+            if($proc.ExitCode -ne 0){throw "$flag failed ($($proc.ExitCode))"}
+        }finally{$proc.Dispose()}
+    }
     Get-FileHash $exe.FullName
 }finally{
     $env:PATH=$oldPath
