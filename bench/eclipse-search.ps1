@@ -1,5 +1,6 @@
 #requires -Version 7.0
 param([Parameter(Mandatory)][string]$Launcher,
+      [ValidateSet(0,4096,32768)][int]$NurseryKiB=0,
       [string]$Report="$PSScriptRoot/../reports/local/eclipse-search.json",
       [ValidateSet('google','example','home')][string]$Page='google')
 $ErrorActionPreference='Stop'
@@ -8,6 +9,13 @@ $exe=Get-Item $Launcher
 $engine=(Get-Item (Join-Path $exe.DirectoryName runtime/firefox.exe)).FullName
 $xul=Join-Path $exe.DirectoryName runtime/xul.dll
 $sha=(Get-FileHash $xul).Hash
+$comparison='ECLIPSE before lean.js'
+if($NurseryKiB){
+    $comparison="nursery-$NurseryKiB"
+    $basePrefs=Get-Content "$PSScriptRoot/../editions/eclipse/theme/user.js" -Raw
+    if($basePrefs -match 'nursery.max_kb'){throw 'Baseline already overrides nursery'}
+    $limit='user_pref("javascript.options.mem.nursery.max_kb", '+$NurseryKiB+');'
+}
 function Add-EclipseRoles($Sample,$RootId,$BrowserId){
     # Inspect only sampled PIDs that still belong to this launcher, after sampling.
     # Unknown or departed processes still count. Never record command lines.
@@ -38,7 +46,14 @@ $rows=foreach($round in 1..3){
         $null=$info.Environment.Remove('VANTA_FIREFOX')
         $null=$info.Environment.Remove('VANTA_CONTROL')
         $null=$info.Environment.Remove('VANTA_FEED_TRIAL')
-        if($mode -eq 'eco'){$info.Environment['VANTA_FEED_TRIAL']='1'}
+        if($NurseryKiB){
+            # Both isolated profiles use the same unmanaged file and managed CSS.
+            $dir=Join-Path $profile 'VANTA/EclipseTest/Profile'
+            New-Item -ItemType Directory -Path $dir -Force | Out-Null
+            $text="// ECLIPSE temporary comparison`n$basePrefs`n"
+            if($mode -eq 'eco'){$text+=$limit}
+            Set-Content (Join-Path $dir 'user.js') -Value $text -Encoding utf8NoBOM
+        }elseif($mode -eq 'eco'){$info.Environment['VANTA_FEED_TRIAL']='1'}
         $clock=[Diagnostics.Stopwatch]::StartNew()
         $p=[Diagnostics.Process]::Start($info)
         $browser=$null
@@ -86,7 +101,14 @@ $rows=foreach($round in 1..3){
             if(!$p.WaitForExit(20000)){Write-Host "::error::Window did not close $Page $mode";throw 'Window did not close'}
             $p.Dispose()
         }
-        if($mode -eq 'eco'){
+        if($NurseryKiB){
+            $prefs=Get-Content -LiteralPath (Join-Path $dir 'prefs.js') -Raw
+            if(!$prefs.Contains('user_pref("dom.ipc.processPrelaunch.enabled", false);') -or
+               $prefs.Contains($limit) -ne ($mode -eq 'eco') -or
+               ($mode -eq 'control' -and $prefs.Contains('javascript.options.mem.nursery.max_kb'))){
+                throw "Unexpected Gecko prefs for $mode"
+            }
+        }elseif($mode -eq 'eco'){
             $prefs=Get-Content -LiteralPath (Join-Path $profile 'VANTA/EclipseTest/Profile/prefs.js') -Raw
             foreach($line in 'user_pref("browser.newtabpage.activity-stream.feeds.weatherfeed", false);',
                              'user_pref("dom.ipc.keepProcessesAlive.privilegedabout", 0);',
@@ -120,7 +142,7 @@ $summary=foreach($mode in 'control','eco'){
 }
 if((Get-FileHash $xul).Hash -ne $sha){throw 'Engine changed'}
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent ([IO.Path]::GetFullPath($Report)))|Out-Null
-@{page=$Page;control='ECLIPSE before lean.js';date=[DateTimeOffset]::Now.ToString('o');xul=$sha;launcher=(Get-FileHash $exe.FullName).Hash;summary=@($summary);records=@($rows)}|ConvertTo-Json -Depth 12|Set-Content $Report
+@{page=$Page;control=$comparison;date=[DateTimeOffset]::Now.ToString('o');xul=$sha;launcher=(Get-FileHash $exe.FullName).Hash;summary=@($summary);records=@($rows)}|ConvertTo-Json -Depth 12|Set-Content $Report
 if(@($summary).Count -ne 2){Write-Host "::warning::$Page inconclusive ($($row.reason)), no comparison";return}
 foreach($m in $summary){Write-Host "::notice::$Page $($m.mode) Private WS $($m.privateWS) bytes, Private Bytes $($m.privateBytes), processes $($m.maxProcesses)"}
 foreach($m in $summary){Write-Host "::notice::$Page $($m.mode) title $($m.titleMs) ms, unresponsive $($m.unresponsive), faults $($m.pageFaults), CPU $($m.cpuOneCorePercent), peak private WS $($m.peakPrivateWS), peak commit $($m.peakPrivateBytes)"}
