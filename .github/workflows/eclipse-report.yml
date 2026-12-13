@@ -1,0 +1,36 @@
+name: ECLIPSE process report
+on:
+  workflow_run:
+    workflows: ['ECLIPSE portable and search']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Completed portable workflow run ID
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  summarize:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: eclipse-benchmarks
+          run-id: ${{ github.event.workflow_run.id || inputs.run }}
+          github-token: ${{ github.token }}
+          path: results
+      - run: python3 editions/eclipse/report.py
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ECLIPSE-report
+          path: ECLIPSE.html
+          if-no-files-found: error
