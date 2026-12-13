@@ -1,4 +1,4 @@
-name: VANTA ECLIPSE probe
+name: VANTA ECLIPSE launcher checks
 on:
   workflow_dispatch:
   push:
@@ -25,8 +25,13 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo build --locked --release
-      - uses: actions/upload-artifact@v6
-        with:
-          name: vanta-eclipse-probe-x64
-          path: editions/eclipse/target/release/vanta-eclipse.exe
-          if-no-files-found: error
+      - name: Verify GUI subsystem and fail closed without the runtime
+        shell: pwsh
+        run: |
+          $file=(Resolve-Path target/release/vanta-eclipse.exe).Path
+          $bytes=[IO.File]::ReadAllBytes($file)
+          $pe=[BitConverter]::ToInt32($bytes,60)
+          if([BitConverter]::ToUInt16($bytes,$pe+92) -ne 2){throw 'Console subsystem detected'}
+          $env:VANTA_FIREFOX=Join-Path $PWD 'missing.exe'
+          $p=Start-Process -FilePath $file -ArgumentList '--test' -WindowStyle Hidden -PassThru
+          if(!$p.WaitForExit(10000) -or $p.ExitCode -ne 1){throw 'Missing engine should return exit code 1'}

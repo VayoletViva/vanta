@@ -1,14 +1,10 @@
-# VANTA ECLIPSE · #3B82F6
+# VANTA ECLIPSE · Windows x64
 
-Этот прототип запускает установленный актуальный Firefox x64. Оболочка Rust ждёт завершения дочернего процесса. Запуск без параметров открывает локальный HTML с эмблемой лисы и значком вкладки. Каталог профиля — %LOCALAPPDATA%\VANTA\Eclipse\Profile. Флаг --test выбирает EclipseTest. Параметры страницы — --home, --blank, --example, --gemini и --spotify. Движок и интерфейс Firefox загружаются сразу. Не запускайте несколько испытаний в одном профиле.
+Скачайте архив VANTA-ECLIPSE-win64.zip из успешного запуска [ECLIPSE Firefox x64](https://github.com/VayoletViva/vanta/actions/workflows/eclipse-firefox.yml). Распакуйте целиком и откройте VANTA-ECLIPSE.exe. Папка runtime содержит собственную сборку Gecko и должна лежать рядом с приложением. Системный Firefox не требуется. Каталог данных — %LOCALAPPDATA%\VANTA\EclipseStandalone\Profile. Старые профили автоматически не переносятся.
 
-```powershell
-cargo build --release --locked --manifest-path editions/eclipse/Cargo.toml
-New-Item -ItemType Directory -Force dist
-Copy-Item editions/eclipse/target/release/vanta-eclipse.exe dist/VANTA-ECLIPSE.exe
-./bench/eclipse.ps1 -Report reports/local/eclipse-home.json
-./bench/eclipse.ps1 -Page example -Report reports/local/eclipse-example.json
-```
+Лаунчер имеет графическую подсистему Windows. Настройка VANTA_FIREFOX применяется только с --test для сравнительных измерений в EclipseTest. Рабочий запуск игнорирует её. В диспетчере задач движок внутри runtime сохраняет имя firefox.exe. Проверка пакета в GitHub Actions сверяет путь процесса и заголовок окна перед публикацией ZIP.
+
+## Исторические измерения системного Firefox
 
 [Домашняя страница](../../reports/eclipse-home.json) дала 447,27 МБ Private WS и 864,34 МБ Private Bytes. [Example Domain](../../reports/eclipse-example.json) дал 446,83 и 921,04 МБ. Медианы трёх запусков Firefox 162.0 включают всё дерево запуска, включая консоль и фоновые службы. Сборщик ждёт заголовок окна и ещё пять секунд. Время ожидания и версия профиля влияют на результат. Это не оценка памяти отдельно взятого Gecko. Размер launcher EXE 687 104 байт исключает установленный Firefox.
 

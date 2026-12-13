@@ -2,7 +2,7 @@ name: VANTA ECLIPSE Firefox x64
 on:
   push:
     branches: [main]
-    paths: ['editions/eclipse/fork/**', '.github/workflows/eclipse-firefox.yml']
+    paths: ['editions/eclipse/**', '.github/workflows/eclipse-firefox.yml']
   workflow_dispatch:
     inputs:
       edition:
@@ -13,8 +13,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: firefox-${{ github.ref }}-${{ inputs.edition || 'eclipse' }}
-  cancel-in-progress: false
+  group: standalone-${{ github.ref }}-${{ inputs.edition || 'eclipse' }}
+  cancel-in-progress: true
 jobs:
   firefox:
     env:
@@ -58,8 +58,13 @@ jobs:
           $zip=Get-ChildItem "$env:FF_SOURCE\obj-vanta\dist\*.zip" | Where-Object Name -Match '^firefox-.*win64\.zip$' | Select-Object -First 1
           if (!$zip) { throw 'Missing Firefox package' }
           New-Item -ItemType Directory -Path output
-          Copy-Item -LiteralPath $zip.FullName -Destination output
-          (Get-FileHash $zip.FullName).Hash + '  ' + $zip.Name | Set-Content output/SHA256SUMS -Encoding ascii
+          if($env:EDITION -eq 'eclipse'){
+            ./editions/eclipse/fork/package.ps1 -Archive $zip.FullName
+          }else{
+            Copy-Item -LiteralPath $zip.FullName -Destination output
+          }
+          $package=Get-Item output/*.zip
+          (Get-FileHash $package.FullName).Hash + '  ' + $package.Name | Set-Content output/SHA256SUMS -Encoding ascii
       - uses: actions/upload-artifact@v6
         with:
           name: vanta-${{ env.EDITION }}-firefox-win64

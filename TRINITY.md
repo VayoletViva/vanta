@@ -9,7 +9,7 @@
 | Ветка | Программа | Назначение |
 |---|---|---|
 | engine/webview2 | VANTA-BLACKOUT.exe | Браузер для обычного использования |
-| engine/gecko | [VANTA-ECLIPSE.exe](editions/eclipse/README.md) | Запуск установленного Firefox в отдельном профиле |
+| engine/gecko | [VANTA-ECLIPSE.exe](editions/eclipse/README.md) | Запуск собственного Gecko из runtime в отдельном профиле |
 | engine/servo | [VANTA-SINGULARITY.exe](editions/singularity/README.md) | Только встроенный документ по флагу --local-probe |
 
 Иконки ECLIPSE и SINGULARITY встроены в EXE в десяти размерах от 16 до 256 пикселей. Для стартовых документов используется PNG из того же набора. Скрипт assets/package-icon.ps1 принимает исходный PNG и параметр -Edition eclipse или -Edition singularity. Окно системного Firefox сохраняет его собственное оформление.

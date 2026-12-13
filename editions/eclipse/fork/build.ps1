@@ -18,6 +18,19 @@ if((git -C $Source rev-parse HEAD) -ne $revision){throw 'Source mismatch'}
 if($Edition -eq 'eclipse'){
     git -C $Source apply --check "$PSScriptRoot/eclipse.patch"
     git -C $Source apply "$PSScriptRoot/eclipse.patch"
+    $brand=Join-Path $Source 'browser/branding/unofficial'
+    foreach($file in 'configure.sh','locales/en-US/brand.ftl','locales/en-US/brand.properties'){
+        $path=Join-Path $brand $file
+        $original=[IO.File]::ReadAllText($path)
+        $updated=if($file -eq 'configure.sh'){
+            $original.Replace('MOZ_APP_DISPLAYNAME=Nightly','MOZ_APP_DISPLAYNAME="VANTA ECLIPSE"')
+        }else{
+            ($original -replace '(?m)(=\s*)Nightly$', '${1}VANTA ECLIPSE').Replace('-brand-product-name = Firefox','-brand-product-name = VANTA ECLIPSE')
+        }
+        if($updated -eq $original){throw "Unexpected branding in $file"}
+        [IO.File]::WriteAllText($path,$updated)
+    }
+    Copy-Item -LiteralPath "$PSScriptRoot/../assets/vanta.ico" -Destination "$brand/firefox.ico" -Force
 }
 Copy-Item "$PSScriptRoot/mozconfig" "$Source/mozconfig"
 if($PrepareOnly){return}
