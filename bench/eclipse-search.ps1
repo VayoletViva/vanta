@@ -2,6 +2,7 @@
 param([Parameter(Mandatory)][string]$Launcher,
       [ValidateSet(0,4096,32768)][int]$NurseryKiB=0,
       [switch]$AllocatorTrial,
+      [switch]$RepeatHome,
       [string]$Report="$PSScriptRoot/../reports/local/eclipse-search.json",
       [ValidateSet('google','example','home')][string]$Page='google')
 $ErrorActionPreference='Stop'
@@ -11,6 +12,10 @@ $engine=(Get-Item (Join-Path $exe.DirectoryName runtime/firefox.exe)).FullName
 $xul=Join-Path $exe.DirectoryName runtime/xul.dll
 $sha=(Get-FileHash $xul).Hash
 $comparison='ECLIPSE before lean.js'
+if($RepeatHome){
+    if($AllocatorTrial -or $NurseryKiB -or $Page -ne 'home'){throw 'RepeatHome requires home only'}
+    $comparison='same-profile-second-start'
+}
 if(Test-Path Env:MALLOC_OPTIONS){throw 'External allocator configuration would bias comparison'}
 if($AllocatorTrial){
     if($NurseryKiB){throw 'Only one experiment per comparison'}
@@ -43,8 +48,10 @@ $base=Join-Path $env:TEMP "VantaCompare-$([guid]::NewGuid())"
 $title=switch($Page){google{'*rust programming language*Google*'} example{'*Example Domain*'} home{'*ECLIPSE*'}}
 $rows=foreach($round in 1..3){
     $modes=if($round -eq 2){'eco','control'}else{'control','eco'}
+    if($RepeatHome){$modes='control','eco'}
     foreach($mode in $modes){
         $profile=Join-Path $base "$mode-$round"
+        if($RepeatHome){$profile=Join-Path $base "pair-$round"}
         New-Item -ItemType Directory -Path $profile -Force|Out-Null
         $info=[Diagnostics.ProcessStartInfo]::new($exe.FullName,"--test --$Page")
         $info.UseShellExecute=$false
@@ -62,7 +69,7 @@ $rows=foreach($round in 1..3){
             $text="// ECLIPSE temporary comparison`n$basePrefs`n"
             if($mode -eq 'eco'){$text+=$limit}
             Set-Content (Join-Path $dir 'user.js') -Value $text -Encoding utf8NoBOM
-        }elseif($mode -eq 'eco'){$info.Environment['VANTA_FEED_TRIAL']='1'}
+        }elseif(!$RepeatHome -and $mode -eq 'eco'){$info.Environment['VANTA_FEED_TRIAL']='1'}
         $clock=[Diagnostics.Stopwatch]::StartNew()
         $p=[Diagnostics.Process]::Start($info)
         $browser=$null
@@ -117,10 +124,14 @@ $rows=foreach($round in 1..3){
                ($mode -eq 'control' -and $prefs.Contains('javascript.options.mem.nursery.max_kb'))){
                 throw "Unexpected Gecko prefs for $mode"
             }
-        }elseif($AllocatorTrial){
+        }elseif($AllocatorTrial -or $RepeatHome){
             $userJs=Join-Path $profile 'VANTA/EclipseTest/Profile/user.js'
             if((Get-Content $userJs -Raw).ReplaceLineEndings() -cne (Get-Content "$PSScriptRoot/../editions/eclipse/theme/user.js" -Raw).ReplaceLineEndings()){
-                throw 'Different Gecko preferences during allocator experiment'
+                throw 'Different Gecko preferences during comparison'
+            }
+            if($RepeatHome -and $mode -eq 'control'){
+                if(!(Test-Path (Join-Path $profile 'VANTA/EclipseTest/Profile/prefs.js'))){throw 'No profile to reopen'}
+                Start-Sleep -Seconds 3
             }
         }elseif($mode -eq 'eco'){
             $prefs=Get-Content -LiteralPath (Join-Path $profile 'VANTA/EclipseTest/Profile/prefs.js') -Raw
