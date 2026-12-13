@@ -8,6 +8,7 @@ publish = false
 media = ["servo/media-gstreamer"]
 
 [dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation","Win32_Graphics_Gdi","Win32_System_LibraryLoader","Win32_UI_WindowsAndMessaging"] }
 servo = { version = "=0.9.0", features = ["no-wgl"] }
 dpi = "0.1"
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs","std"] }

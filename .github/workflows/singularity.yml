@@ -47,8 +47,18 @@ jobs:
           $exe=(Resolve-Path target/debug/vanta-singularity.exe).Path
           $blocked=Start-Process -FilePath $exe -ArgumentList '--unsupported' -WindowStyle Hidden -PassThru
           if (!$blocked.WaitForExit(10000) -or $blocked.ExitCode -eq 0) { throw 'Unsupported input was accepted' }
-          & $exe --frame-probe
-          if ($LASTEXITCODE -or !(Test-Path servo-frame.png)) { throw 'Missing rendered frame' }
+          $frame=Start-Process -FilePath $exe -ArgumentList '--frame-probe' -WindowStyle Hidden -PassThru
+          if (!$frame.WaitForExit(100000) -or $frame.ExitCode -ne 0 -or !(Test-Path servo-frame.png)) { throw 'Missing rendered frame' }
+          $gui=Start-Process -FilePath $exe -PassThru
+          for($i=0;$i -lt 120;$i++){
+            Start-Sleep -Milliseconds 500
+            $gui.Refresh()
+            if($gui.HasExited){throw 'Default launch exited early'}
+            if($gui.MainWindowTitle -eq 'VANTA SINGULARITY'){break}
+          }
+          if($i -eq 120){throw 'GUI never rendered'}
+          Start-Sleep -Seconds 12
+          if(!$gui.CloseMainWindow() -or !$gui.WaitForExit(15000) -or $gui.ExitCode -ne 0){throw 'GUI lifecycle failed'}
           Copy-Item servo-frame.png target/debug/
           (Get-FileHash $exe).Hash | Set-Content target/debug/SHA256.txt
       - uses: actions/upload-artifact@v6

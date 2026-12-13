@@ -5,7 +5,7 @@ param([Parameter(Mandatory)][string]$Launcher,
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/group.ps1"
 $exe=Get-Item $Launcher
-$engine=Join-Path $exe.DirectoryName runtime/firefox.exe
+$engine=(Get-Item (Join-Path $exe.DirectoryName runtime/firefox.exe)).FullName
 $xul=Join-Path $exe.DirectoryName runtime/xul.dll
 $sha=(Get-FileHash $xul).Hash
 $base=Join-Path $env:TEMP "VantaCompare-$([guid]::NewGuid())"
@@ -28,12 +28,13 @@ $rows=foreach($round in 1..3){
             for($i=0;$i -lt 45;$i++){
                 Start-Sleep -Milliseconds 500
                 if($p.HasExited){throw 'Unexpected exit'}
-                $browser=Get-Process -Id ([VantaGroup]::Tree($p.Id)) -ErrorAction SilentlyContinue |
-                    Where-Object {$_.ProcessName -eq 'firefox' -and $_.MainWindowHandle -and $_.Path -eq $engine} |
+                $browser=Get-Process -Name firefox -ErrorAction SilentlyContinue |
+                    Where-Object {$_.MainWindowHandle -ne [IntPtr]::Zero -and $_.Path -eq $engine} |
                     Select-Object -First 1
                 if($browser -and $browser.MainWindowTitle -like $title){break}
             }
-            if(!$browser){throw 'No window from packaged Gecko'}
+            if(!$browser){Write-Host "::error::No packaged window $Page $mode";throw 'No window from packaged Gecko'}
+            if($browser.Id -notin [VantaGroup]::Tree($p.Id)){throw 'Unrelated window'}
             if($i -lt 45){
                 Start-Sleep -Seconds 7
                 $measurement=Measure-VantaGroup "$Page-$mode" 12 500
@@ -53,7 +54,7 @@ $rows=foreach($round in 1..3){
             }
         }finally{
             if($browser -and !$browser.HasExited){$null=$browser.CloseMainWindow()}
-            if(!$p.WaitForExit(20000)){throw 'Window did not close'}
+            if(!$p.WaitForExit(20000)){Write-Host "::error::Window did not close $Page $mode";throw 'Window did not close'}
             $p.Dispose()
         }
         [pscustomobject]$row

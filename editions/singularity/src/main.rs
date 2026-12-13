@@ -1,4 +1,6 @@
 //! Servo 0.9 Windows local rendering probe. No external navigation.
+#![windows_subsystem = "windows"]
+mod window;
 use servo::{
     EventLoopWaker, LoadStatus, RenderingContext, ServoBuilder, SoftwareRenderingContext, WebView,
     WebViewBuilder,
@@ -12,10 +14,11 @@ use std::{
 };
 
 #[derive(Clone)]
-struct Wake(Thread);
+struct Wake(Thread, usize);
 impl EventLoopWaker for Wake {
     fn wake(&self) {
         self.0.unpark();
+        window::wake(self.1);
     }
     fn clone_box(&self) -> Box<dyn EventLoopWaker> {
         Box::new(self.clone())
@@ -90,6 +93,18 @@ impl servo::WebViewDelegate for Probe {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
+    let result = run();
+    if let Err(e) = &result
+        && std::env::args_os().len() == 1
+    {
+        window::error(&format!(
+            "Не удалось запустить Servo. Проверьте, что обе DLL находятся рядом с EXE.\n{e}"
+        ));
+    }
+    result
+}
+
+fn run() -> Result<(), Box<dyn Error>> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     if let [flag, token] = args.as_slice()
         && flag == "--content-process"
@@ -101,9 +116,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     let opus_test = args.as_slice() == ["--opus-probe"];
     let decode_test = opus_test || args.as_slice() == ["--decode-probe"];
     let capture = args.as_slice() == ["--frame-probe"];
-    if !codec_test && !decode_test && !capture && args.as_slice() != ["--local-probe"] {
+    let gui = args.is_empty();
+    if !gui && !codec_test && !decode_test && !capture && args.as_slice() != ["--local-probe"] {
         return Err("Windows Servo requires --local-probe. Network pages unavailable.".into());
     }
+    let window = gui.then(window::Window::new).transpose()?;
     let start = Instant::now();
     rustls::crypto::aws_lc_rs::default_provider()
         .install_default()
@@ -121,17 +138,17 @@ fn main() -> Result<(), Box<dyn Error>> {
     };
     let servo = ServoBuilder::default()
         .opts(opts)
-        .event_loop_waker(Box::new(Wake(thread::current())))
+        .event_loop_waker(Box::new(Wake(
+            thread::current(),
+            window.as_ref().map_or(0, window::Window::handle),
+        )))
         .build();
-    let document = concat!(
-        "data:text/html;charset=utf-8,<!doctype html><meta http-equiv=Content-Security-Policy content=\"default-src 'none'; img-src data:; media-src data:; style-src 'unsafe-inline'\">",
-        "<title>VANTA SINGULARITY</title><style>body{background:#080808;color:#14B8A6;display:grid;place-items:center;height:90vh}</style>",
-        "<img width=128 height=128 alt='' src='",
-        include_str!("../assets/logo.uri"),
-        "'>",
-        "<h1>VANTA SINGULARITY</h1>"
-    );
-    let page = url::Url::parse(&document.replace('#', "%23"))?;
+    let document =
+        include_str!("home.html").replace("VANTA_IMAGE", include_str!("../assets/logo.uri").trim());
+    let page = url::Url::parse(&format!(
+        "data:text/html;charset=utf-8,{}",
+        document.replace('%', "%25").replace('#', "%23")
+    ))?;
     let listener = Rc::new(Probe {
         page: page.clone(),
         complete: Cell::new(false),
@@ -144,6 +161,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         .url(page)
         .delegate(listener.clone())
         .build();
+    tab.set_focused(gui);
     let mut ready = None;
     let codec = Rc::new(Cell::new(None));
     let mut painted = false;
@@ -154,12 +172,14 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
         if listener.frame_pending.replace(false) {
             tab.paint();
-            if capture && listener.complete.get() {
+            if (capture || gui) && listener.complete.get() {
                 let size = servo::DeviceIntSize::new(960, 540);
                 let frame = context
                     .read_to_image(servo::DeviceIntRect::from_size(size))
                     .ok_or("Frame unavailable")?;
-                if frame.pixels().any(|p| p[1] > 100 && p[0] < 80 && p[2] > 90) {
+                if let Some(win) = &window {
+                    win.present(frame.into_raw());
+                } else if frame.pixels().any(|p| p[1] > 100 && p[0] < 80 && p[2] > 90) {
                     frame.save("servo-frame.png")?;
                     break;
                 }
@@ -168,6 +188,9 @@ fn main() -> Result<(), Box<dyn Error>> {
             painted = true;
         }
         if ready.is_none() && listener.complete.get() && painted {
+            if let Some(win) = &window {
+                win.ready();
+            }
             println!(
                 "Local frame ready after {} ms, PID {}",
                 start.elapsed().as_millis(),
@@ -217,20 +240,26 @@ fn main() -> Result<(), Box<dyn Error>> {
                 return Err("Codec probe timed out".into());
             }
         }
-        if ready.is_some_and(|t| t.elapsed() >= Duration::from_secs(10)) {
+        if !gui && ready.is_some_and(|t| t.elapsed() >= Duration::from_secs(10)) {
             if capture {
                 return Err("No teal content in rendered frame".into());
             }
             break;
         }
-        if start.elapsed() > Duration::from_secs(90) {
+        if ready.is_none() && start.elapsed() > Duration::from_secs(90) {
             return Err(format!(
                 "No confirmed frame: complete={}, painted={painted}",
                 listener.complete.get()
             )
             .into());
         }
-        thread::park_timeout(Duration::from_millis(250));
+        if let Some(win) = &window {
+            if !win.pump(&tab, if ready.is_some() { u32::MAX } else { 250 }) {
+                break;
+            }
+        } else {
+            thread::park_timeout(Duration::from_millis(250));
+        }
     }
     drop(tab);
     drop(servo);
