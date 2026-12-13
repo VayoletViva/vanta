@@ -1,0 +1,2 @@
+eclipse.patch -text
+mozconfig text eol=lf
