@@ -42,7 +42,7 @@ def compare(data, phase):
     return sum(d[0] < 0 and d[1] < 0 for d in diffs), [median(col) for col in zip(*diffs)]
 
 
-for trial, title in labels.items():
+for trial, title in reversed(labels.items()):
     report.extend([f"## {title}", "",
                    "| Сценарий | Победы | Δ WS, МБ | Δ Private Bytes, МБ | Δ пик WS, МБ | Δ заголовок, мс | Δ CPU, п.п. ядра | Δ ошибок страниц/с |",
                    "|---|---:|---:|---:|---:|---:|---:|---:|"])
@@ -54,7 +54,8 @@ for trial, title in labels.items():
         identity.add((data["launcher"], data["xul"]))
         result = compare(data, phase)
         if result is None:
-            line = f"| {name} | Нет трёх подтверждённых пар | — | — | — | — | — | — |"
+            unavailable = sum(1 for row in data["records"] if row.get("responding") is False)
+            line = f"| {name} | Недостаточно пар, без отклика {unavailable} | — | — | — | — | — | — |"
         else:
             wins, deltas = result
             fields = [f"{x:+.2f}" for x in deltas]
@@ -62,7 +63,7 @@ for trial, title in labels.items():
                 fields[3] = "—"
             line = f"| {name} | {wins}/3 | " + " | ".join(fields) + " |"
         report.append(line)
-        print(f"::notice::{trial} {line}")
+    print(f"::notice::{trial} " + " ".join(report[-4:]))
     report.append("")
 if len(identity) != 1:
     raise ValueError("Different browser binaries")
