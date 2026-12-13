@@ -30,7 +30,8 @@ struct Probe {
 }
 fn cancel_http(load: servo::WebResourceLoad) {
     let url = load.request().url.as_url().clone();
-    load.intercept(servo::WebResourceResponse::new(url)).cancel();
+    load.intercept(servo::WebResourceResponse::new(url))
+        .cancel();
 }
 impl servo::ServoDelegate for Probe {
     fn load_web_resource(&self, load: servo::WebResourceLoad) {
