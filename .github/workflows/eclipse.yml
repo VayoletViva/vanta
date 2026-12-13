@@ -2,6 +2,7 @@ name: VANTA ECLIPSE probe
 on:
   workflow_dispatch:
   push:
+    branches: [main, engine/gecko]
     paths: ['editions/eclipse/**', '.github/workflows/eclipse.yml']
   pull_request:
     paths: ['editions/eclipse/**', '.github/workflows/eclipse.yml']

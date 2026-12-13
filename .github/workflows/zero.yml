@@ -1,5 +1,11 @@
 name: VANTA BLACKOUT
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main, engine/webview2]
+    tags: ['preview-*']
+    paths: ['src/**', 'bench/**', 'assets/**', 'arena/**', 'Cargo.*', 'build.rs', 'package-preview.ps1', 'PREVIEW.txt', '.github/workflows/zero.yml']
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -40,6 +46,20 @@ jobs:
             reports/*.json
             TRINITY.md
             PHASE6.md
+      - name: Measure cold shell on the Windows runner
+        shell: pwsh
+        run: |
+          ./bench/zero.ps1 -Runs 3 -Seconds 5 -Report reports/local/ci-zero.json
+          $r=Get-Content reports/local/ci-zero.json -Raw | ConvertFrom-Json
+          if ($r.runs.Count -ne 3 -or $r.sha256 -ne (Get-FileHash target/release/vanta.exe).Hash) { throw 'Invalid benchmark output' }
+          $m=$r.median
+          "### Windows runner · three cold starts · engine off" >> $env:GITHUB_STEP_SUMMARY
+          "Private WS $([math]::Round($m.privateWSBytes / 1e6,2)) MB · Private Bytes $([math]::Round($m.privateBytes / 1e6,2)) MB · First paint $([math]::Round($m.startupMs,1)) ms" >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v6
+        with:
+          name: windows-ci-zero
+          path: reports/local/ci-zero.json
+          if-no-files-found: error
   preview:
     needs: shell
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/preview-')

@@ -1,5 +1,16 @@
 # VANTA · BLACKOUT 0.5.0
 
+## Сборки Windows x64
+
+В [GitHub Actions](https://github.com/VayoletViva/vanta/actions) откройте успешный запуск и скачайте нужный архив в разделе Artifacts. Для скачивания потребуется вход в GitHub. Стабильная версия пока не выпущена.
+
+| Задача | Что внутри |
+|---|---|
+| [BLACKOUT](https://github.com/VayoletViva/vanta/actions/workflows/zero.yml) | Браузер WebView2, предварительный ZIP и контрольная сумма. Отдельный отчёт windows-ci-zero содержит замеры оболочки на виртуальной машине. |
+| [ECLIPSE Firefox](https://github.com/VayoletViva/vanta/actions/workflows/eclipse-firefox.yml) | Сборка из исходников Gecko с патчем ECLIPSE или контрольная сборка. Готовый архив появляется только при успешной упаковке. |
+| [ECLIPSE probe](https://github.com/VayoletViva/vanta/actions/workflows/eclipse.yml) | Лаунчер для отдельного профиля Firefox. Требуется установленный Firefox или путь VANTA_FIREFOX. |
+| [SINGULARITY](https://github.com/VayoletViva/vanta/actions/workflows/singularity.yml) | Экспериментальный стенд Servo для встроенного документа. Запуск с флагом --local-probe. Сетевые страницы отключены. |
+
 [Фаза 6 и проверка полноты фазы 5](PHASE6.md) · [Сборка предварительного пакета](package-preview.ps1)
 
 В новой предварительной сборке восстановление сессии загружает первую страницу. Значок ○ в панели отмечает адреса, ожидающие выбора. Щелчок открывает страницу, а крестик удаляет её из сессии без загрузки. Открытые страницы группируются слева от ожидающих. Неоткрытые адреса сохраняются при штатном выходе. Перемещение окна больше не вызывает повторную настройку видимости всех контроллеров.
