@@ -15,9 +15,9 @@ td,th{padding:9px;text-align:right;border-bottom:1px solid #263752}
 td:first-child,th:first-child{text-align:left}th,p,summary{color:#b6cae8}
 summary{cursor:pointer;padding:16px 0}.up{color:#ffad96}.down{color:#73e5d0}
 small{color:#a2b5d0}</style><header>VANTA &nbsp; / &nbsp; ECLIPSE</header>
-<h1>Что изменилось после отключения служб новой вкладки</h1>
+<h1>EXPERIMENT</h1>
 <p>Windows CI · Медианы трёх запусков на профиль · МБ = 1 000 000 байт.
-Контроль использует прежнее оформление ECLIPSE и те же настройки за исключением lean.js.
+Контроль использует стандартный профиль ECLIPSE.
 Учтено дерево процессов от лаунчера. Снижение отмечено бирюзовым, рост — оранжевым.</p>"""]
 roles = {"browser":"Окно Gecko", "launcher":"Лаунчер", "gpu":"Графика",
          "socket":"Сеть", "rdd":"Декодирование", "utility":"Служебные",
@@ -51,6 +51,13 @@ def render(data, key, title):
     if key == "data":
         rows.append(("До заголовка · мс", [median(r["titleMs"] for r in group) for group in runs]))
     table(rows)
+    for field, name in (("privateWS","Private WS"), ("privateBytes","Private Bytes")):
+        render_roles(runs, key, title, field, name)
+    out.append("</section>")
+    print(f"::notice::{title} WS {rows[0][1][0]:.2f} to {rows[0][1][1]:.2f} MB")
+
+
+def render_roles(runs, key, title, field, name):
     totals = []
     for group in runs:
         values = []
@@ -58,24 +65,29 @@ def render(data, key, title):
             sample = run[key]
             by_role = Counter()
             for process in sample["lastProcesses"]:
-                by_role[roles[process["role"]]] += process["privateWS"]
-            if sum(by_role.values()) != sample["samples"][-1]["privateWS"]:
+                by_role[roles[process["role"]]] += process[field]
+            if sum(by_role.values()) != sample["samples"][-1][field]:
                 raise ValueError("Inconsistent process total")
             values.append(by_role)
         totals.append(values)
-    out.append("<details><summary>Private WS по ролям в конце интервала · МБ</summary>")
+    out.append(f"<details><summary>{name} по ролям в конце интервала · МБ</summary>")
     labels = sorted({label for group in totals for row in group for label in row})
-    table([(label, [median(row[label] for row in group)/1e6 for group in totals]) for label in labels])
+    rows = [(label, [median(row[label] for row in group)/1e6 for group in totals]) for label in labels]
+    table(rows)
+    print(f"::notice::{title} {field} " + ", ".join(f"{label} {a:.1f}/{b:.1f}" for label,(a,b) in rows))
     out.append("<p>Медианы по ролям не обязаны складываться в общую медиану. "
-               "Завершившиеся процессы могут попасть в группу без классификации.</p></details></section>")
-    print(f"::notice::{title} WS {rows[0][1][0]:.2f} to {rows[0][1][1]:.2f} MB")
+               "Завершившиеся процессы могут попасть в группу без классификации.</p></details>")
 
 
+experiments = {"ECLIPSE before lean.js": "Отключение служб новой вкладки",
+               "nursery-4096": "SpiderMonkey · лимит nursery 64 и 4 МиБ",
+               "nursery-32768": "SpiderMonkey · лимит nursery 64 и 32 МиБ"}
 for page, title in [("home", "Домашняя"), ("google", "Поиск Google"), ("example", "Example Domain")]:
     data = json.loads(Path(f"results/{page}.json").read_text(encoding="utf-8-sig"))
-    if data["page"] != page or data["control"] != "ECLIPSE before lean.js":
+    if data["page"] != page or data["control"] not in experiments:
         raise ValueError("Wrong benchmark")
-    identity.add((data["xul"], data["launcher"]))
+    identity.add((data["xul"], data["launcher"], data["control"]))
+    out[0] = out[0].replace("EXPERIMENT", experiments[data["control"]])
     render(data, "data", title)
     if page == "google":
         render(data, "idle", "Поиск Google через минуту")

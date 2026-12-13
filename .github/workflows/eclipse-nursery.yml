@@ -1,0 +1,50 @@
+name: ECLIPSE SpiderMonkey
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/eclipse-nursery.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        kib: [4096, 32768]
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          run-id: 49126881055
+          name: VANTA-ECLIPSE-portable
+          github-token: ${{ github.token }}
+          path: package
+      - name: Verify the same ECLIPSE runtime in both arms
+        run: |
+          $zip=Get-Item package/VANTA-ECLIPSE-win64.zip
+          if((Get-FileHash $zip).Hash -ne ((Get-Content package/SHA256SUMS) -split ' ')[0]){throw 'Wrong package'}
+          [IO.Compression.ZipFile]::ExtractToDirectory($zip.FullName,"$PWD/app")
+      - name: Search results including one minute idle
+        run: ./bench/eclipse-search.ps1 -Launcher ./app/VANTA-ECLIPSE.exe -Page google -NurseryKiB ${{ matrix.kib }} -Report results/google.json
+      - name: Home
+        run: ./bench/eclipse-search.ps1 -Launcher ./app/VANTA-ECLIPSE.exe -Page home -NurseryKiB ${{ matrix.kib }} -Report results/home.json
+      - name: Example
+        run: ./bench/eclipse-search.ps1 -Launcher ./app/VANTA-ECLIPSE.exe -Page example -NurseryKiB ${{ matrix.kib }} -Report results/example.json
+      - name: Check process totals and render report
+        env:
+          PYTHONUTF8: '1'
+        run: python editions/eclipse/report.py
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ECLIPSE-nursery-${{ matrix.kib }}
+          path: |
+            results/
+            ECLIPSE.html
+          if-no-files-found: error
