@@ -30,6 +30,15 @@
     margin: 0 auto 26px;
   }
   .search-wrapper:not(.fixed-search) {display:block !important; padding-block:10px 28px !important}
+  .search-wrapper:not(.fixed-search)::after {
+    content:"Ctrl + L    ·    Адресная строка         Ctrl + T    ·    Новая вкладка";
+    display:block;
+    white-space:pre-wrap;
+    text-align:center;
+    font:13px "Segoe UI",sans-serif;
+    color:#97adcc;
+    margin-top:25px;
+  }
   .search-inner-wrapper {
     max-width: 660px !important;
     margin-inline:auto !important;

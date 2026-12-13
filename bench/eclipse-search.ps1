@@ -11,7 +11,7 @@ $sha=(Get-FileHash $xul).Hash
 $base=Join-Path $env:TEMP "VantaCompare-$([guid]::NewGuid())"
 $title=switch($Page){google{'*rust programming language*Google*'} example{'*Example Domain*'} home{'*ECLIPSE*'}}
 $rows=foreach($round in 1..3){
-    $modes=if($round -eq 2){'eco','control'}else{'control','eco'}
+    $modes=if($round -eq 2){'control','eco'}else{'eco','control'}
     foreach($mode in $modes){
         $profile=Join-Path $base "$mode-$round"
         New-Item -ItemType Directory -Path $profile -Force|Out-Null
