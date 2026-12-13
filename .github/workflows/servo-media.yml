@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, engine/servo]
-    paths: ['.github/workflows/servo-media.yml', 'editions/singularity/eos.ps1', 'editions/singularity/media.ps1', 'editions/singularity/src/decode.js', 'editions/singularity/assets/silence.uri']
+    paths: ['.github/workflows/servo-media.yml', 'editions/singularity/eos.ps1', 'editions/singularity/media.ps1', 'editions/singularity/src/**', 'editions/singularity/assets/silence.uri']
 permissions:
   contents: read
 jobs:

@@ -1,7 +1,7 @@
 name: VANTA SINGULARITY probe
 on:
   push:
-    branches: [main]
+    branches: [main, engine/servo]
     paths: ['editions/singularity/**', '.github/workflows/singularity.yml', 'build.rs']
   workflow_dispatch:
 permissions:
@@ -23,8 +23,20 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo build --locked -j 3
+      - name: Validate offline boundary and measure three local renders
+        shell: pwsh
+        run: |
+          $exe=(Resolve-Path target/debug/vanta-singularity.exe).Path
+          $blocked=Start-Process -FilePath $exe -ArgumentList '--unsupported' -WindowStyle Hidden -PassThru
+          if (!$blocked.WaitForExit(10000) -or $blocked.ExitCode -eq 0) { throw 'Unsupported input was accepted' }
+          & $exe --frame-probe
+          if ($LASTEXITCODE -or !(Test-Path servo-frame.png)) { throw 'Missing rendered frame' }
+          ../../bench/singularity.ps1 -Runs 3 -Binary $exe -Report servo-ci.json
       - uses: actions/upload-artifact@v6
         with:
           name: vanta-singularity-probe-x64
-          path: editions/singularity/target/debug/vanta-singularity.exe
+          path: |
+            editions/singularity/target/debug/vanta-singularity.exe
+            editions/singularity/servo-ci.json
+            editions/singularity/servo-frame.png
           if-no-files-found: error

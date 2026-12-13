@@ -13,7 +13,7 @@
     audio.removeAttribute("src");
     audio.load();
     audio.remove();
-    window.vantaDecoded = ok;
+    document.title = "VANTA_RESULT:" + String(ok) + ":" + window.vantaDuration;
   };
   audio.ondurationchange = audio.onloadeddata = (event) => {
     if (event.type === "loadeddata") {

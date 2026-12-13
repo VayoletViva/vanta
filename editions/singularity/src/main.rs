@@ -22,20 +22,45 @@ impl EventLoopWaker for Wake {
     }
 }
 
-#[derive(Default)]
 struct Probe {
+    page: url::Url,
     complete: Cell<bool>,
-    frames: Cell<usize>,
+    frame_pending: Cell<bool>,
+    result: Cell<Option<String>>,
+}
+fn cancel_http(load: servo::WebResourceLoad) {
+    let url = load.request().url.as_url().clone();
+    load.intercept(servo::WebResourceResponse::new(url)).cancel();
+}
+impl servo::ServoDelegate for Probe {
+    fn load_web_resource(&self, load: servo::WebResourceLoad) {
+        cancel_http(load);
+    }
 }
 impl servo::WebViewDelegate for Probe {
+    fn request_navigation(&self, _: WebView, request: servo::NavigationRequest) {
+        if request.url == self.page {
+            request.allow();
+        } else {
+            request.deny();
+        }
+    }
+    fn load_web_resource(&self, _: WebView, load: servo::WebResourceLoad) {
+        cancel_http(load);
+    }
     fn notify_load_status_changed(&self, _: WebView, status: LoadStatus) {
         if matches!(status, LoadStatus::Complete) {
             self.complete.set(true);
         }
     }
-    fn notify_new_frame_ready(&self, view: WebView) {
-        view.paint();
-        self.frames.set(self.frames.get() + 1);
+    fn notify_new_frame_ready(&self, _: WebView) {
+        self.frame_pending.set(true);
+    }
+    fn notify_page_title_changed(&self, _: WebView, title: Option<String>) {
+        let title = title.as_deref().unwrap_or_default();
+        if let Some(status) = title.strip_prefix("VANTA_RESULT:") {
+            self.result.set(Some(status.to_owned()));
+        }
     }
 }
 
@@ -50,7 +75,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     let codec_test = args.as_slice() == ["--codec-probe"];
     let opus_test = args.as_slice() == ["--opus-probe"];
     let decode_test = opus_test || args.as_slice() == ["--decode-probe"];
-    if !codec_test && !decode_test && args.as_slice() != ["--local-probe"] {
+    let capture = args.as_slice() == ["--frame-probe"];
+    if !codec_test && !decode_test && !capture && args.as_slice() != ["--local-probe"] {
         return Err("Windows Servo requires --local-probe. Network pages unavailable.".into());
     }
     let start = Instant::now();
@@ -72,7 +98,6 @@ fn main() -> Result<(), Box<dyn Error>> {
         .opts(opts)
         .event_loop_waker(Box::new(Wake(thread::current())))
         .build();
-    let listener = Rc::new(Probe::default());
     let document = concat!(
         "data:text/html;charset=utf-8,<!doctype html><meta http-equiv=Content-Security-Policy content=\"default-src 'none'; img-src data:; media-src data:; style-src 'unsafe-inline'\">",
         "<title>VANTA SINGULARITY</title><style>body{background:#080808;color:#14B8A6;display:grid;place-items:center;height:90vh}</style>",
@@ -82,18 +107,38 @@ fn main() -> Result<(), Box<dyn Error>> {
         "<h1>VANTA SINGULARITY</h1>"
     );
     let page = url::Url::parse(&document.replace('#', "%23"))?;
+    let listener = Rc::new(Probe {
+        page: page.clone(),
+        complete: Cell::new(false),
+        frame_pending: Cell::new(false),
+        result: Cell::new(None),
+    });
+    servo.set_delegate(listener.clone());
     let tab = WebViewBuilder::new(&servo, context.clone())
         .url(page)
         .delegate(listener.clone())
         .build();
     let mut ready = None;
     let codec = Rc::new(Cell::new(None));
-    let pending = Rc::new(Cell::new(false));
+    let mut painted = false;
     loop {
         servo.spin_event_loop();
-        if ready.is_none() && listener.complete.get() && listener.frames.get() > 0 {
+        if listener.frame_pending.replace(false) {
             tab.paint();
+            if capture {
+                let size = servo::DeviceIntSize::new(960, 540);
+                let frame = context
+                    .read_to_image(servo::DeviceIntRect::from_size(size))
+                    .ok_or("Frame unavailable")?;
+                if frame.pixels().any(|p| p[1] > 100 && p[0] < 80 && p[2] > 90) {
+                    frame.save("servo-frame.png")?;
+                    break;
+                }
+            }
             context.present();
+            painted = true;
+        }
+        if ready.is_none() && listener.complete.get() && painted {
             println!(
                 "Local frame ready after {} ms, PID {}",
                 start.elapsed().as_millis(),
@@ -122,16 +167,9 @@ fn main() -> Result<(), Box<dyn Error>> {
                 );
             }
         }
-        if decode_test && ready.is_some() && !pending.replace(true) {
-            let response = codec.clone();
-            let waiting = pending.clone();
-            tab.evaluate_javascript("window.vantaDecoded === undefined ? null : String(window.vantaDecoded) + ':' + window.vantaDuration", move |value| {
-                waiting.set(false);
-                if let Ok(servo::JSValue::String(status)) = value {
-                    println!("Local loadeddata and duration (s): {status}");
-                    response.set(Some(Ok(status.starts_with("true:"))));
-                }
-            });
+        if let Some(status) = listener.result.take().filter(|_| decode_test) {
+            println!("Local loadeddata and duration (s): {status}");
+            codec.set(Some(Ok(status.starts_with("true:"))));
         }
         if codec_test || decode_test {
             if let Some(result) = codec.take() {
@@ -151,6 +189,9 @@ fn main() -> Result<(), Box<dyn Error>> {
             }
         }
         if ready.is_some_and(|t| t.elapsed() >= Duration::from_secs(10)) {
+            if capture {
+                return Err("No teal content in rendered frame".into());
+            }
             break;
         }
         if start.elapsed() > Duration::from_secs(90) {
