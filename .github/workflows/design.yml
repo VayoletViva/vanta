@@ -1,0 +1,47 @@
+name: Verify packaged home screens
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/design.yml', 'bench/check-design.ps1']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          run-id: 49119566277
+          name: VANTA-ECLIPSE-portable
+          github-token: ${{ github.token }}
+          path: package
+      - name: Verify ECLIPSE
+        run: |
+          [IO.Compression.ZipFile]::ExtractToDirectory("$PWD/package/VANTA-ECLIPSE-win64.zip","$PWD/eclipse")
+          ./bench/check-design.ps1 -App ./eclipse/VANTA-ECLIPSE.exe
+      - uses: actions/download-artifact@v7
+        if: always()
+        with:
+          run-id: 49119801817
+          name: vanta-blackout-x64
+          github-token: ${{ github.token }}
+          path: blackout
+      - name: Verify BLACKOUT
+        if: always()
+        run: |
+          $exe=Get-ChildItem blackout -Filter vanta.exe -Recurse | Select-Object -First 1
+          ./bench/check-design.ps1 -App $exe.FullName -Blackout
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: home-previews
+          path: |
+            ECLIPSE.png
+            BLACKOUT.png
+          if-no-files-found: error
