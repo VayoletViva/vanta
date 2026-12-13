@@ -64,6 +64,18 @@ pub enum Event {
 thread_local! {static EVENTS: RefCell<VecDeque<Event>>=const{RefCell::new(VecDeque::new())};}
 pub fn emit(e: Event) {
     EVENTS.with_borrow_mut(|q| {
+        if let Some(last) = q.back_mut() {
+            match (&*last, &e) {
+                (Event::Layout, Event::Layout)
+                | (Event::WindowMoved, Event::WindowMoved)
+                | (Event::Budget, Event::Budget) => return,
+                (Event::Title(a, _), Event::Title(b, _)) if a == b => {
+                    *last = e;
+                    return;
+                }
+                _ => {}
+            }
+        }
         if q.is_empty() {
             // A COM callback or sent message can arrive inside GetMessageW.
             unsafe {
@@ -190,6 +202,16 @@ struct Browser {
     test_profile: bool,
 }
 
+fn tab_label(label: &mut String, tab: &Tab) {
+    label.clear();
+    if tab.policy.pinned {
+        label.push_str("◆ ");
+    } else if tab.policy.low {
+        label.push_str("↓ ");
+    }
+    label.extend(tab.title.chars().take(60));
+}
+
 impl Browser {
     unsafe fn can_park(t: &Tab) -> bool {
         (t.url.starts_with("https://") || t.url.starts_with("http://"))
@@ -305,31 +327,27 @@ impl Browser {
                         .is_some_and(|pages| pages.iter().any(|p| p.url == t.url))
                 });
             b.mode = self.mode;
-            b.tabs = self
-                .tabs
-                .iter()
-                .map(|t| {
-                    if t.policy.pinned {
-                        format!("◆ {}", t.title)
-                    } else if t.policy.low {
-                        format!("↓ {}", t.title)
-                    } else {
-                        t.title.clone()
-                    }
-                })
-                .collect();
-            b.tabs.extend(self.deferred.iter().map(|(_, page)| {
+            let count = self.tabs.len() + self.deferred.len();
+            b.tabs.resize_with(count + self.draft as usize, String::new);
+            for (label, tab) in b.tabs.iter_mut().zip(&self.tabs) {
+                tab_label(label, tab);
+            }
+            for (i, (_, page)) in self.deferred.iter().enumerate() {
+                let label = &mut b.tabs[self.tabs.len() + i];
+                label.clear();
+                label.push_str("○ ");
                 let title = if page.title.is_empty() {
                     &page.url
                 } else {
                     &page.title
                 };
-                format!("○ {}", title.chars().take(60).collect::<String>())
-            }));
+                label.extend(title.chars().take(60));
+            }
             b.active = self.active;
             if self.draft {
-                b.active = b.tabs.len();
-                b.tabs.push("Новая вкладка".into());
+                b.active = count;
+                b.tabs[count].clear();
+                b.tabs[count].push_str("Новая вкладка");
             }
             b.status = if self.stopping {
                 "Завершение движка…"
@@ -637,13 +655,25 @@ impl Browser {
                 }
             }
             Title(id, title) => {
-                if let Some(t) = self.tabs.iter_mut().find(|t| t.id == id) {
-                    t.title = if title.is_empty() {
+                if let Some(i) = self.tabs.iter().position(|t| t.id == id) {
+                    let t = &mut self.tabs[i];
+                    let title = if title.is_empty() {
                         "Новая вкладка".into()
                     } else {
                         title
                     };
-                    self.sync(false);
+                    if t.title != title {
+                        t.title = title;
+                        ui::BAR.with_borrow_mut(|b| {
+                            if let Some(label) = b.tabs.get_mut(i) {
+                                tab_label(label, t);
+                            }
+                        });
+                        let mut strip = RECT::default();
+                        GetClientRect(self.hwnd, &mut strip);
+                        strip.bottom = scale(44, GetDpiForWindow(self.hwnd));
+                        InvalidateRect(self.hwnd, &strip, 0);
+                    }
                 }
             }
             Loaded(id, ok, status, error) => {
