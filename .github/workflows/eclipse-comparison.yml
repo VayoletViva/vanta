@@ -1,0 +1,54 @@
+name: ECLIPSE paired comparison
+on:
+  workflow_dispatch:
+    inputs:
+      nursery:
+        description: Source run for the two nursery artifacts
+        type: string
+        default: '49128569651'
+      allocator:
+        description: Source run for the allocator artifact
+        type: string
+        default: '49128838843'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/eclipse-comparison.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          run-id: ${{ inputs.nursery || '49128569651' }}
+          github-token: ${{ github.token }}
+          name: ${{ (inputs.nursery || '49128569651') == '49128569651' && 'ECLIPSE-nursery-4096' || 'ECLIPSE-4096' }}
+          path: series/nursery-4096
+      - uses: actions/download-artifact@v7
+        with:
+          run-id: ${{ inputs.nursery || '49128569651' }}
+          github-token: ${{ github.token }}
+          name: ${{ (inputs.nursery || '49128569651') == '49128569651' && 'ECLIPSE-nursery-32768' || 'ECLIPSE-32768' }}
+          path: series/nursery-32768
+      - uses: actions/download-artifact@v7
+        with:
+          run-id: ${{ inputs.allocator || '49128838843' }}
+          github-token: ${{ github.token }}
+          name: ECLIPSE-allocator
+          path: series/mozjemalloc-f
+      - run: |
+          python3 editions/eclipse/compare.py
+          cat comparison.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ECLIPSE-comparison
+          path: |
+            comparison.md
+            series/
+          if-no-files-found: error
