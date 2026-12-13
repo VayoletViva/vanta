@@ -7,9 +7,10 @@
 | Задача | Что внутри |
 |---|---|
 | [BLACKOUT](https://github.com/VayoletViva/vanta/actions/workflows/zero.yml) | Браузер WebView2, предварительный ZIP и контрольная сумма. Отдельный отчёт windows-ci-zero содержит замеры оболочки на виртуальной машине. |
+| [ECLIPSE portable](https://github.com/VayoletViva/vanta/actions/workflows/eclipse-portable.yml) | Распакуйте VANTA-ECLIPSE-win64.zip целиком и запустите VANTA-ECLIPSE.exe рядом с папкой runtime. |
 | [ECLIPSE Firefox](https://github.com/VayoletViva/vanta/actions/workflows/eclipse-firefox.yml) | Сборка из исходников Gecko с патчем ECLIPSE или контрольная сборка. Готовый архив появляется только при успешной упаковке. |
 | [ECLIPSE launcher checks](https://github.com/VayoletViva/vanta/actions/workflows/eclipse.yml) | Проверка графического лаунчера. Для запуска используйте полный пакет ECLIPSE Firefox с папкой runtime. |
-| [SINGULARITY](https://github.com/VayoletViva/vanta/actions/workflows/singularity.yml) | Экспериментальный стенд Servo для встроенного документа. Запуск с флагом --local-probe. Сетевые страницы отключены. |
+| [SINGULARITY](https://github.com/VayoletViva/vanta/actions/workflows/singularity.yml) | Экспериментальный стенд Servo для встроенного документа. Распакуйте архив вместе с обеими DLL и откройте EXE двойным щелчком. Сетевые страницы отключены. |
 | [SINGULARITY media](https://github.com/VayoletViva/vanta/actions/workflows/servo-media.yml) | Отдельная сборка с исправлением длительности потока и локальными проверками WAV и Opus. Для запуска нужен GStreamer MSVC x64. |
 
 [Фаза 6 и проверка полноты фазы 5](PHASE6.md) · [Сборка предварительного пакета](package-preview.ps1)
