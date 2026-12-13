@@ -39,4 +39,6 @@ $clean=Join-Path $env:RUNNER_TEMP 'EclipsePackage'
 [IO.Compression.ZipFile]::ExtractToDirectory($Archive,$clean)
 Rename-Item -LiteralPath "$clean/firefox" -NewName runtime
 Copy-Item -LiteralPath $launcher -Destination $clean
+New-Item -ItemType Directory -Path "$clean/runtime/distribution" -Force | Out-Null
+Copy-Item -LiteralPath "$PSScriptRoot/../theme/policies.json" -Destination "$clean/runtime/distribution/"
 [IO.Compression.ZipFile]::CreateFromDirectory($clean,$out)

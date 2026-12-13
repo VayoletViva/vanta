@@ -28,6 +28,35 @@ fn main() -> ExitCode {
     }
 }
 
+fn configure(profile: &std::path::Path) -> std::io::Result<()> {
+    let chrome = profile.join("chrome");
+    fs::create_dir_all(&chrome)?;
+    let home = include_str!("../theme/home.css")
+        .replace("VANTA_FOX", include_str!("../assets/logo.uri").trim());
+    for (name, contents) in [
+        (profile.join("user.js"), include_str!("../theme/user.js")),
+        (
+            chrome.join("userChrome.css"),
+            include_str!("../theme/chrome.css"),
+        ),
+        (chrome.join("userContent.css"), home.as_str()),
+    ] {
+        let marker = "/* VANTA ECLIPSE managed */";
+        match fs::read(&name) {
+            Ok(old) if old == contents.as_bytes() || !old.starts_with(marker.as_bytes()) => {
+                continue;
+            }
+            Ok(_) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        }
+        let temp = name.with_extension("vanta.tmp");
+        fs::write(&temp, contents)?;
+        fs::rename(temp, name)?;
+    }
+    Ok(())
+}
+
 fn launch() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = env::args().skip(1).peekable();
     let testing = args.peek().is_some_and(|s| s == "--test");
@@ -60,32 +89,16 @@ fn launch() -> Result<(), Box<dyn std::error::Error>> {
         });
     let profile = root.join("Profile");
     fs::create_dir_all(&profile)?;
+    if !testing || env::var_os("VANTA_CONTROL").is_none() {
+        configure(&profile)?;
+    }
     let page = match target.as_str() {
-        "--home" => {
-            let file = root.join("index.html");
-            fs::write(
-                &file,
-                concat!(
-                    "<!doctype html><meta charset=utf-8><title>VANTA ECLIPSE</title>",
-                    "<link rel=icon href='",
-                    include_str!("../assets/logo.uri"),
-                    "'>",
-                    "<style>body{background:#080808;color:white;text-align:center;font:16px system-ui;margin:18vh auto}h1{letter-spacing:.16em}a{color:#3B82F6;margin:1em}p{color:#aaa}</style>",
-                    "<img width=128 height=128 alt='' src='",
-                    include_str!("../assets/logo.uri"),
-                    "'>",
-                    "<h1>VANTA ECLIPSE</h1><form action='https://duckduckgo.com/' method='get'>",
-                    "<input name=q type=search placeholder='Поиск в DuckDuckGo' autofocus required>",
-                    "<button>Найти</button></form><p>Gecko</p>",
-                    "<a href='https://duckduckgo.com/'>DuckDuckGo</a><a href='https://gemini.google.com/'>Gemini</a><a href='https://open.spotify.com/'>Spotify</a>"
-                ),
-            )?;
-            file
-        }
-        "--blank" => "about:blank".into(),
-        "--example" => "https://example.com/".into(),
-        "--gemini" => "https://gemini.google.com/".into(),
-        "--spotify" => "https://open.spotify.com/".into(),
+        "--home" => "about:home",
+        "--google" if testing => "https://www.google.com/search?q=rust+programming+language&hl=en",
+        "--blank" => "about:blank",
+        "--example" => "https://example.com/",
+        "--gemini" => "https://gemini.google.com/",
+        "--spotify" => "https://open.spotify.com/",
         _ => return Err("Expected [--test] --home|--blank|--example|--gemini|--spotify".into()),
     };
     let status = Command::new(engine)

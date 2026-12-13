@@ -1,0 +1,19 @@
+/* VANTA ECLIPSE managed */
+user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
+user_pref("dom.ipc.processPrelaunch.enabled", false);
+user_pref("browser.newtab.preload", false);
+user_pref("browser.startup.homepage.abouthome_cache.enabled", false);
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("browser.shell.checkDefaultBrowser", false);
+user_pref("browser.newtabpage.activity-stream.feeds.section.topstories", false);
+user_pref("browser.newtabpage.activity-stream.feeds.section.highlights", false);
+user_pref("browser.newtabpage.activity-stream.showSponsored", false);
+user_pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
+user_pref("browser.newtabpage.activity-stream.topSitesRows", 1);
+user_pref("browser.newtabpage.activity-stream.default.sites", "https://duckduckgo.com/,https://gemini.google.com/,https://open.spotify.com/,https://www.youtube.com/,https://github.com/");
+user_pref("browser.newtabpage.activity-stream.showSearch", true);
+user_pref("browser.cache.memory.capacity", 16384);
+user_pref("image.mem.surfacecache.max_size_kb", 65536);
+user_pref("network.prefetch-next", false);
+user_pref("browser.urlbar.speculativeConnect.enabled", false);
+user_pref("browser.tabs.inTitlebar", 1);

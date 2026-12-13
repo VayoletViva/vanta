@@ -1,0 +1,57 @@
+name: ECLIPSE portable and search
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['editions/eclipse/src/**', 'editions/eclipse/theme/**', '.github/workflows/eclipse-portable.yml', 'bench/eclipse-search.ps1', 'bench/verify-search.ps1']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: vanta-eclipse-firefox-win64
+          run-id: 49106230818
+          github-token: ${{ github.token }}
+          path: base
+      - name: Verify existing VANTA Gecko and replace launcher
+        shell: pwsh
+        run: |
+          $zip=Get-Item base/VANTA-ECLIPSE-win64.zip
+          if ((Get-FileHash $zip).Hash -ne ((Get-Content base/SHA256SUMS) -split ' ')[0]) { throw 'Archive mismatch' }
+          [IO.Compression.ZipFile]::ExtractToDirectory($zip.FullName,"$PWD/app")
+          if (!(Test-Path app/runtime/xul.dll)) { throw 'Missing Gecko' }
+          cargo build --manifest-path editions/eclipse/Cargo.toml --release --locked
+          if($LASTEXITCODE){throw 'Launcher build failed'}
+          Copy-Item editions/eclipse/target/release/vanta-eclipse.exe app/VANTA-ECLIPSE.exe -Force
+          New-Item -ItemType Directory -Force app/runtime/distribution | Out-Null
+          Copy-Item editions/eclipse/theme/policies.json app/runtime/distribution/
+          New-Item -ItemType Directory -Force output | Out-Null
+          [IO.Compression.ZipFile]::CreateFromDirectory("$PWD/app","$PWD/output/VANTA-ECLIPSE-win64.zip")
+          (Get-FileHash output/VANTA-ECLIPSE-win64.zip).Hash + '  VANTA-ECLIPSE-win64.zip' | Set-Content output/SHA256SUMS -Encoding ascii
+      - name: Check native home and measure startup profiles
+        run: |
+          ./bench/eclipse-search.ps1 -Launcher ./app/VANTA-ECLIPSE.exe -Page home -Report results/home.json
+          if((Get-Content results/home.json -Raw | ConvertFrom-Json).summary.Count -ne 2){throw 'Home test incomplete'}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: VANTA-ECLIPSE-portable
+          path: output/
+          if-no-files-found: error
+      - name: Google search, never count challenge pages
+        run: ./bench/eclipse-search.ps1 -Launcher ./app/VANTA-ECLIPSE.exe -Page google -Report results/google.json
+      - name: Measure a reproducible lightweight page separately
+        if: always()
+        run: ./bench/eclipse-search.ps1 -Launcher ./app/VANTA-ECLIPSE.exe -Page example -Report results/example.json
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: eclipse-benchmarks
+          path: results/

@@ -1,0 +1,61 @@
+/* VANTA ECLIPSE managed */
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+  :root:not([privatebrowsingmode]) {
+    color-scheme: dark !important;
+    --lwt-accent-color: #080e1b !important;
+    --lwt-text-color: #c9d6ea !important;
+    --toolbar-bgcolor: #10192a !important;
+    --toolbar-color: #d7e5ff !important;
+    --toolbar-field-background-color: #080f1d !important;
+    --toolbar-field-focus-background-color: #111e33 !important;
+    --toolbar-field-color: #eef5ff !important;
+    --toolbar-field-focus-color: white !important;
+    --toolbarbutton-hover-background: #223658 !important;
+    --toolbarbutton-border-radius: 10px !important;
+    --tab-border-radius: 11px !important;
+    --tab-selected-bgcolor: #20375c !important;
+    --tab-selected-textcolor: #fff !important;
+    --focus-outline-color: #60a5fa !important;
+  }
+  :root:not([privatebrowsingmode]) #navigator-toolbox {
+    background: #080e1b !important;
+    border-bottom: 1px solid #24344e !important;
+    font-family: "Segoe UI Variable", "Segoe UI", sans-serif !important;
+  }
+  :root:not([privatebrowsingmode]) #TabsToolbar {
+    background: linear-gradient(110deg,#0d2140,#080e1b 48%) !important;
+    padding-block: 3px !important;
+  }
+  :root:not([privatebrowsingmode]) #tabbrowser-tabs .tab-background[selected] {
+    background: linear-gradient(105deg,#1b3966,#152640) !important;
+    box-shadow: inset 0 0 0 1px #365888, inset 0 -2px #559dff !important;
+    border-radius: 11px !important;
+    outline: none !important;
+  }
+  :root:not([privatebrowsingmode]) #nav-bar {
+    padding: 5px 9px !important;
+    box-shadow: none !important;
+    border-top: 1px solid #1f304a !important;
+  }
+  :root:not([privatebrowsingmode]) #urlbar-background {
+    border-radius: 16px !important;
+    border: 1px solid #2b405f !important;
+  }
+  :root:not([privatebrowsingmode]) #urlbar[focused] #urlbar-background {
+    border-color: #60a5fa !important;
+    box-shadow: 0 0 0 2px #3b82f629 !important;
+  }
+  :root:not([privatebrowsingmode]) .urlbarView-row-inner {border-radius: 9px !important}
+  :root:not([privatebrowsingmode]) #urlbar-input {font-size: 14px !important}
+  :root:not([privatebrowsingmode]) #tabs-newtab-button {color: #8bbdff !important}
+  @media (min-width: 960px) {
+    :root:not([privatebrowsingmode],[inFullscreen],[customizing],[sidebar-expand-on-hover]) #TabsToolbar-customization-target::before {
+      content: "V A N T A";
+      color: #a0caff;
+      align-self: center;
+      font: 700 11px "Segoe UI";
+      padding-inline: 16px 18px;
+      pointer-events: none;
+    }
+  }
+}

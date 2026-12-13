@@ -2,7 +2,7 @@ name: VANTA ECLIPSE Firefox x64
 on:
   push:
     branches: [main]
-    paths: ['editions/eclipse/**', '.github/workflows/eclipse-firefox.yml']
+    paths: ['editions/eclipse/fork/eclipse.patch', 'editions/eclipse/fork/mozconfig', 'editions/eclipse/fork/build.ps1']
   workflow_dispatch:
     inputs:
       edition:

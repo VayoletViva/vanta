@@ -1,0 +1,78 @@
+#requires -Version 7.0
+param([Parameter(Mandatory)][string]$Launcher,
+      [string]$Report="$PSScriptRoot/../reports/local/eclipse-search.json",
+      [ValidateSet('google','example','home')][string]$Page='google')
+$ErrorActionPreference='Stop'
+. "$PSScriptRoot/group.ps1"
+$exe=Get-Item $Launcher
+$engine=Join-Path $exe.DirectoryName runtime/firefox.exe
+$xul=Join-Path $exe.DirectoryName runtime/xul.dll
+$sha=(Get-FileHash $xul).Hash
+$base=Join-Path $env:TEMP "VantaCompare-$([guid]::NewGuid())"
+$title=switch($Page){google{'*rust programming language*Google*'} example{'*Example Domain*'} home{'*ECLIPSE*'}}
+$rows=foreach($round in 1..3){
+    $modes=if($round -eq 2){'eco','control'}else{'control','eco'}
+    foreach($mode in $modes){
+        $profile=Join-Path $base "$mode-$round"
+        New-Item -ItemType Directory -Path $profile -Force|Out-Null
+        $info=[Diagnostics.ProcessStartInfo]::new($exe.FullName,"--test --$Page")
+        $info.UseShellExecute=$false
+        $info.Environment['LOCALAPPDATA']=$profile
+        $null=$info.Environment.Remove('VANTA_FIREFOX')
+        $null=$info.Environment.Remove('VANTA_CONTROL')
+        if($mode -eq 'control'){$info.Environment['VANTA_CONTROL']='1'}
+        $p=[Diagnostics.Process]::Start($info)
+        $browser=$null
+        $row=[ordered]@{round=$round;mode=$mode;verified=$false;reason='page not confirmed'}
+        try{
+            for($i=0;$i -lt 45;$i++){
+                Start-Sleep -Milliseconds 500
+                if($p.HasExited){throw 'Unexpected exit'}
+                $browser=Get-Process -Id ([VantaGroup]::Tree($p.Id)) -ErrorAction SilentlyContinue |
+                    Where-Object {$_.ProcessName -eq 'firefox' -and $_.MainWindowHandle -and $_.Path -eq $engine} |
+                    Select-Object -First 1
+                if($browser -and $browser.MainWindowTitle -like $title){break}
+            }
+            if(!$browser){throw 'No window from packaged Gecko'}
+            if($i -lt 45){
+                Start-Sleep -Seconds 7
+                $measurement=Measure-VantaGroup "$Page-$mode" 12 500
+                $browser.Refresh()
+                if($measurement.maxProcesses -lt 3 -or $browser.MainWindowTitle -notlike $title){throw 'Page or tree changed'}
+                $valid=$true
+                if($Page -eq 'google'){
+                    # Accessibility is activated only after sampling.
+                    $valid=(powershell.exe -NoProfile -File "$PSScriptRoot/verify-search.ps1" -Handle $browser.MainWindowHandle.ToInt64()) -eq 'verified'
+                    $row.reason='no confirmed result link'
+                }
+                if($valid){
+                    $row.verified=$true
+                    $row.reason='ok'
+                    $row.data=$measurement
+                }
+            }
+        }finally{
+            if($browser -and !$browser.HasExited){$null=$browser.CloseMainWindow()}
+            if(!$p.WaitForExit(20000)){throw 'Window did not close'}
+            $p.Dispose()
+        }
+        [pscustomobject]$row
+        if(!$row.verified -and $Page -eq 'google'){break}
+    }
+    if(!$row.verified -and $Page -eq 'google'){break}
+}
+$summary=foreach($mode in 'control','eco'){
+    $good=@($rows|Where-Object {$_.mode -eq $mode -and $_.verified})
+    if($good.Count -eq 3){
+        $item=[ordered]@{mode=$mode}
+        foreach($key in 'privateWS','privateBytes','cpuOneCorePercent','maxProcesses','peakPrivateWS'){
+            $item[$key]=Get-OvermatchMedian $good.data.$key
+        }
+        [pscustomobject]$item
+    }
+}
+if((Get-FileHash $xul).Hash -ne $sha){throw 'Engine changed'}
+New-Item -ItemType Directory -Force -Path (Split-Path -Parent ([IO.Path]::GetFullPath($Report)))|Out-Null
+@{page=$Page;date=[DateTimeOffset]::Now.ToString('o');xul=$sha;launcher=(Get-FileHash $exe.FullName).Hash;summary=@($summary);records=@($rows)}|ConvertTo-Json -Depth 12|Set-Content $Report
+if(@($summary).Count -ne 2){Write-Host "::warning::$Page inconclusive ($($row.reason)), no comparison";return}
+foreach($m in $summary){Write-Host "::notice::$Page $($m.mode) Private WS $($m.privateWS) bytes, Private Bytes $($m.privateBytes), processes $($m.maxProcesses)"}
