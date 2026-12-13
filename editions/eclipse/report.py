@@ -80,6 +80,7 @@ def render_roles(runs, key, title, field, name):
 
 
 experiments = {"ECLIPSE before lean.js": "Отключение служб новой вкладки",
+               "mozjemalloc-f": "mozjemalloc · вдвое меньший резерв свободных страниц",
                "nursery-4096": "SpiderMonkey · лимит nursery 64 и 4 МиБ",
                "nursery-32768": "SpiderMonkey · лимит nursery 64 и 32 МиБ"}
 for page, title in [("home", "Домашняя"), ("google", "Поиск Google"), ("example", "Example Domain")]:

@@ -1,6 +1,7 @@
 #requires -Version 7.0
 param([Parameter(Mandatory)][string]$Launcher,
       [ValidateSet(0,4096,32768)][int]$NurseryKiB=0,
+      [switch]$AllocatorTrial,
       [string]$Report="$PSScriptRoot/../reports/local/eclipse-search.json",
       [ValidateSet('google','example','home')][string]$Page='google')
 $ErrorActionPreference='Stop'
@@ -10,6 +11,11 @@ $engine=(Get-Item (Join-Path $exe.DirectoryName runtime/firefox.exe)).FullName
 $xul=Join-Path $exe.DirectoryName runtime/xul.dll
 $sha=(Get-FileHash $xul).Hash
 $comparison='ECLIPSE before lean.js'
+if(Test-Path Env:MALLOC_OPTIONS){throw 'External allocator configuration would bias comparison'}
+if($AllocatorTrial){
+    if($NurseryKiB){throw 'Only one experiment per comparison'}
+    $comparison='mozjemalloc-f'
+}
 if($NurseryKiB){
     $comparison="nursery-$NurseryKiB"
     $basePrefs=Get-Content "$PSScriptRoot/../editions/eclipse/theme/user.js" -Raw
@@ -46,7 +52,10 @@ $rows=foreach($round in 1..3){
         $null=$info.Environment.Remove('VANTA_FIREFOX')
         $null=$info.Environment.Remove('VANTA_CONTROL')
         $null=$info.Environment.Remove('VANTA_FEED_TRIAL')
-        if($NurseryKiB){
+        if($AllocatorTrial){
+            # Only the paired child inherits this. The system environment is unchanged.
+            if($mode -eq 'eco'){$info.Environment['MALLOC_OPTIONS']='f'}
+        }elseif($NurseryKiB){
             # Both isolated profiles use the same unmanaged file and managed CSS.
             $dir=Join-Path $profile 'VANTA/EclipseTest/Profile'
             New-Item -ItemType Directory -Path $dir -Force | Out-Null
@@ -107,6 +116,11 @@ $rows=foreach($round in 1..3){
                $prefs.Contains($limit) -ne ($mode -eq 'eco') -or
                ($mode -eq 'control' -and $prefs.Contains('javascript.options.mem.nursery.max_kb'))){
                 throw "Unexpected Gecko prefs for $mode"
+            }
+        }elseif($AllocatorTrial){
+            $userJs=Join-Path $profile 'VANTA/EclipseTest/Profile/user.js'
+            if((Get-Content $userJs -Raw).ReplaceLineEndings() -cne (Get-Content "$PSScriptRoot/../editions/eclipse/theme/user.js" -Raw).ReplaceLineEndings()){
+                throw 'Different Gecko preferences during allocator experiment'
             }
         }elseif($mode -eq 'eco'){
             $prefs=Get-Content -LiteralPath (Join-Path $profile 'VANTA/EclipseTest/Profile/prefs.js') -Raw
