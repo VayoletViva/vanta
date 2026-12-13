@@ -35,6 +35,7 @@ jobs:
           rustup default stable-x86_64-pc-windows-msvc
           cargo fetch --locked --target x86_64-pc-windows-msvc
       - name: Build patched Servo and verify muted local playback
+        timeout-minutes: 50
         run: |
           ./media.ps1 -Eos 2>&1 | Tee-Object -FilePath media.log
           $log=Get-Content media.log -Raw
@@ -42,6 +43,14 @@ jobs:
           Copy-Item target/debug/vanta-singularity.exe VANTA-SINGULARITY-EOS.exe
           Copy-Item target/debug/libEGL.dll,target/debug/libGLESv2.dll -Destination .
           (Get-FileHash VANTA-SINGULARITY-EOS.exe).Hash | Set-Content SHA256.txt
+      - name: Repeat shutdown on the packaged runtime
+        timeout-minutes: 5
+        run: |
+          $env:PATH="$env:LOCALAPPDATA\VantaTools\gst\bin;$env:PATH"
+          1..5 | ForEach-Object {
+            & ./VANTA-SINGULARITY-EOS.exe --codec-probe
+            if($LASTEXITCODE){throw "Failed shutdown on iteration $_"}
+          }
       - uses: actions/upload-artifact@v6
         if: always()
         with:

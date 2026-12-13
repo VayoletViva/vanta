@@ -24,6 +24,16 @@ jobs:
           path: ~/.cargo/registry
           key: singularity-msvc-${{ hashFiles('editions/singularity/Cargo.lock') }}
       - run: cargo fmt --check
+      - name: Prepare patched Windows IPC
+        shell: pwsh
+        run: |
+          cargo fetch --locked --target x86_64-pc-windows-msvc
+          ./prepare-ipc.ps1
+          Add-Content Cargo.toml "`n[patch.crates-io]`nipc-channel = { path = 'target/ipc-channel-0.23.2' }"
+          cargo update --offline --workspace
+      - name: Run IPC receiver and shutdown regressions
+        timeout-minutes: 6
+        run: cargo test --manifest-path target/ipc-channel-0.23.2/Cargo.toml --lib -- receiver_set_ router_shutdown
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo build --locked -j 3
       - run: ./stage-angle.ps1

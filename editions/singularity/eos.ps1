@@ -1,6 +1,7 @@
 # Build from a checksum-pinned archive in a separate Cargo project.
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
+& "$PSScriptRoot/prepare-ipc.ps1"
 $cache=if($env:CARGO_HOME){$env:CARGO_HOME}else{"$HOME/.cargo"}
 $archive=Get-Item "$cache/registry/cache/index.crates.io-*/servo-script-0.9.0.crate" | Select-Object -First 1
 if((Get-FileHash $archive.FullName).Hash -ne '3fc8f877264cb7ff9371003223bbca36fee826d06a0c5937c930af57f3c95208'){throw 'Unexpected servo-script archive'}
@@ -29,6 +30,7 @@ Copy-Item -LiteralPath "$PSScriptRoot/../../build.rs" -Destination "$dir/build.r
 Add-Content "$dir/Cargo.toml" @'
 
 [patch.crates-io]
+ipc-channel = { path = "../ipc-channel-0.23.2" }
 servo-script = { path = "servo-script-0.9.0" }
 '@
 cargo build --offline --manifest-path "$dir/Cargo.toml" --target-dir "$PSScriptRoot/target" --features media -j 2
