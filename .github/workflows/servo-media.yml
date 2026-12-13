@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, engine/servo]
-    paths: ['.github/workflows/servo-media.yml', 'editions/singularity/eos.ps1', 'editions/singularity/media.ps1', 'editions/singularity/src/**', 'editions/singularity/assets/silence.uri']
+    paths: ['.github/workflows/servo-media.yml', 'editions/singularity/*.ps1', 'editions/singularity/Cargo.*', 'editions/singularity/src/**', 'editions/singularity/assets/silence.uri']
 permissions:
   contents: read
 jobs:
@@ -37,6 +37,7 @@ jobs:
           $log=Get-Content media.log -Raw
           if ($log -notmatch 'Ogg Opus canPlayType: true' -or $log -notmatch 'Local Ogg Opus loadeddata: true' -or $log -notmatch 'Local WAV loadeddata: true') { throw 'Missing probe evidence' }
           Copy-Item target/debug/vanta-singularity.exe VANTA-SINGULARITY-EOS.exe
+          Copy-Item target/debug/libEGL.dll,target/debug/libGLESv2.dll -Destination .
           (Get-FileHash VANTA-SINGULARITY-EOS.exe).Hash | Set-Content SHA256.txt
       - uses: actions/upload-artifact@v6
         if: always()
@@ -49,5 +50,7 @@ jobs:
           name: servo-media-requires-gstreamer
           path: |
             editions/singularity/VANTA-SINGULARITY-EOS.exe
+            editions/singularity/libEGL.dll
+            editions/singularity/libGLESv2.dll
             editions/singularity/SHA256.txt
           if-no-files-found: error

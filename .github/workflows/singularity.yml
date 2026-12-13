@@ -23,6 +23,7 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo build --locked -j 3
+      - run: ./stage-angle.ps1
       - name: Validate offline boundary and measure three local renders
         shell: pwsh
         run: |
@@ -37,6 +38,8 @@ jobs:
           name: vanta-singularity-probe-x64
           path: |
             editions/singularity/target/debug/vanta-singularity.exe
+            editions/singularity/target/debug/libEGL.dll
+            editions/singularity/target/debug/libGLESv2.dll
             editions/singularity/servo-ci.json
             editions/singularity/servo-frame.png
           if-no-files-found: error

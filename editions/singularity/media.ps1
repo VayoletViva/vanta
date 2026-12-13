@@ -26,6 +26,7 @@ try{
     }else{
         if($Eos){& "$PSScriptRoot/eos.ps1"}else{cargo build --locked --features media -j 3}
         $exe=Get-Item ./target/debug/vanta-singularity.exe
+        & "$PSScriptRoot/stage-angle.ps1"
     }
     & $exe.FullName --codec-probe
     & $exe.FullName --decode-probe

@@ -8,7 +8,7 @@ publish = false
 media = ["servo/media-gstreamer"]
 
 [dependencies]
-servo = "=0.9.0"
+servo = { version = "=0.9.0", features = ["no-wgl"] }
 dpi = "0.1"
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs","std"] }
 url = "2.5"
