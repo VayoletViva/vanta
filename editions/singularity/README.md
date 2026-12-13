@@ -1,11 +1,14 @@
 # VANTA SINGULARITY · #14B8A6
 
+Скачивайте архивы из [проверки кадра](https://github.com/VayoletViva/vanta/actions/workflows/singularity.yml) или [медиатеста](https://github.com/VayoletViva/vanta/actions/workflows/servo-media.yml). Для сборок ANGLE оставляйте libEGL.dll и libGLESv2.dll рядом с EXE. Флаг --frame-probe записывает servo-frame.png в рабочий каталог, проверяя наличие бирюзового содержимого. Для сравнения производительности используйте --local-probe отдельно от записи PNG. В пакет для медиатеста не входит SDK GStreamer.
+
+В старой сборке WGL на виртуальной машине Windows получение программного контекста завершалось ошибкой RequiredExtensionUnavailable. В новой конфигурации включена функция Servo no-wgl. Surfman выбирает программный адаптер D3D11 WARP через ANGLE. Измерения старой конфигурации не характеризуют этот вариант.
+
 Исследовательский стенд для Windows x64 на [Servo 0.9.0](https://docs.rs/servo/0.9.0/servo/). Cargo.lock фиксирует отдельное дерево зависимостей. Используются ServoBuilder, WebViewBuilder и SoftwareRenderingContext размером 960 × 540. Процесс запускает движок для локальных проб --local-probe, --codec-probe, --decode-probe и --opus-probe. Статический документ и бирюзовая эмблема V вшиты в EXE. Контекст рисует кадр без экранного окна, после загрузки процесс остаётся активным десять секунд для измерений. Уведомления будят поток через unpark.
 
 ```powershell
-cargo build --locked -j 3 --manifest-path editions/singularity/Cargo.toml
-./editions/singularity/target/debug/vanta-singularity.exe --local-probe
-./bench/singularity.ps1 -Report reports/local/singularity.json
+./vanta-singularity.exe --local-probe
+./vanta-singularity.exe --frame-probe
 ```
 
 Готовность определяется по Complete и событию нового кадра с последующим paint и present. Таймер отсчитывается внутри процесса. Это не измерение времени запуска браузера с окном. В расчёт входят дочерние процессы. Размер отладочной сборки с движком нельзя сравнивать с размером оболочки BLACKOUT, использующей внешний Runtime.
