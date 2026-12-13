@@ -38,6 +38,12 @@ $rows=foreach($round in 1..3){
             if($i -lt 45){
                 Start-Sleep -Seconds 7
                 $measurement=Measure-VantaGroup "$Page-$mode" 12 500
+                if($Page -eq 'google'){
+                    Start-Sleep -Seconds 47
+                    $idle=Measure-VantaGroup "$Page-$mode-idle" 12 500
+                    if($idle.maxProcesses -lt 3 -or $browser.Id -notin [VantaGroup]::Tree($p.Id)){throw 'Lost browser at idle'}
+                    $row.idle=$idle
+                }
                 $browser.Refresh()
                 if($measurement.maxProcesses -lt 3 -or $browser.MainWindowTitle -notlike $title){throw 'Page or tree changed'}
                 $valid=$true
@@ -69,6 +75,10 @@ $summary=foreach($mode in 'control','eco'){
         foreach($key in 'privateWS','privateBytes','cpuOneCorePercent','maxProcesses','peakPrivateWS'){
             $item[$key]=Get-OvermatchMedian $good.data.$key
         }
+        if($Page -eq 'google'){
+            $item.idlePrivateWS=Get-OvermatchMedian $good.idle.privateWS
+            $item.idlePrivateBytes=Get-OvermatchMedian $good.idle.privateBytes
+        }
         [pscustomobject]$item
     }
 }
@@ -77,3 +87,6 @@ New-Item -ItemType Directory -Force -Path (Split-Path -Parent ([IO.Path]::GetFul
 @{page=$Page;date=[DateTimeOffset]::Now.ToString('o');xul=$sha;launcher=(Get-FileHash $exe.FullName).Hash;summary=@($summary);records=@($rows)}|ConvertTo-Json -Depth 12|Set-Content $Report
 if(@($summary).Count -ne 2){Write-Host "::warning::$Page inconclusive ($($row.reason)), no comparison";return}
 foreach($m in $summary){Write-Host "::notice::$Page $($m.mode) Private WS $($m.privateWS) bytes, Private Bytes $($m.privateBytes), processes $($m.maxProcesses)"}
+if($Page -eq 'google'){
+    foreach($m in $summary){Write-Host "::notice::google 60s $($m.mode) Private WS $($m.idlePrivateWS) bytes, Private Bytes $($m.idlePrivateBytes)"}
+}
