@@ -1,0 +1,53 @@
+name: VANTA SINGULARITY media
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, engine/servo]
+    paths: ['.github/workflows/servo-media.yml', 'editions/singularity/eos.ps1', 'editions/singularity/media.ps1', 'editions/singularity/src/decode.js', 'editions/singularity/assets/silence.uri']
+permissions:
+  contents: read
+jobs:
+  local-fixtures:
+    runs-on: windows-2025
+    timeout-minutes: 110
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: editions/singularity
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install GStreamer SDK on the runner
+        run: |
+          $file=Join-Path $env:RUNNER_TEMP gst.exe
+          Invoke-WebRequest 'https://gstreamer.freedesktop.org/data/pkg/windows/1.28.9/msvc/gstreamer-1.0-msvc-x86_64-1.28.9.exe' -OutFile $file
+          if ((Get-FileHash $file).Hash -ne 'CE4008705E8C6FE92803535B82FB3D6551E183F438E6EF26682AC4D0ACA61076') { throw 'GStreamer SHA-256 mismatch' }
+          $options='/CURRENTUSER /TYPE=devel /VERYSILENT /NORESTART /DIR="' + $env:LOCALAPPDATA + '\VantaTools\gst"'
+          $proc=Start-Process -FilePath $file -ArgumentList $options -WindowStyle Hidden -Wait -PassThru
+          if($proc.ExitCode -ne 0){throw "SDK install failed $($proc.ExitCode)"}
+          ./media.ps1 -CheckOnly
+      - name: Fetch pinned crates
+        run: |
+          rustup default stable-x86_64-pc-windows-msvc
+          cargo fetch --locked --target x86_64-pc-windows-msvc
+      - name: Build patched Servo and verify muted local playback
+        run: |
+          ./media.ps1 -Eos 2>&1 | Tee-Object -FilePath media.log
+          $log=Get-Content media.log -Raw
+          if ($log -notmatch 'Ogg Opus canPlayType: true' -or $log -notmatch 'Local Ogg Opus loadeddata: true' -or $log -notmatch 'Local WAV loadeddata: true') { throw 'Missing probe evidence' }
+          Copy-Item target/debug/vanta-singularity.exe VANTA-SINGULARITY-EOS.exe
+          (Get-FileHash VANTA-SINGULARITY-EOS.exe).Hash | Set-Content SHA256.txt
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: servo-media-log
+          path: editions/singularity/media.log
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v6
+        with:
+          name: servo-media-requires-gstreamer
+          path: |
+            editions/singularity/VANTA-SINGULARITY-EOS.exe
+            editions/singularity/SHA256.txt
+          if-no-files-found: error

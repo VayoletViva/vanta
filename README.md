@@ -10,6 +10,7 @@
 | [ECLIPSE Firefox](https://github.com/VayoletViva/vanta/actions/workflows/eclipse-firefox.yml) | Сборка из исходников Gecko с патчем ECLIPSE или контрольная сборка. Готовый архив появляется только при успешной упаковке. |
 | [ECLIPSE probe](https://github.com/VayoletViva/vanta/actions/workflows/eclipse.yml) | Лаунчер для отдельного профиля Firefox. Требуется установленный Firefox или путь VANTA_FIREFOX. |
 | [SINGULARITY](https://github.com/VayoletViva/vanta/actions/workflows/singularity.yml) | Экспериментальный стенд Servo для встроенного документа. Запуск с флагом --local-probe. Сетевые страницы отключены. |
+| [SINGULARITY media](https://github.com/VayoletViva/vanta/actions/workflows/servo-media.yml) | Отдельная сборка с исправлением длительности потока и локальными проверками WAV и Opus. Для запуска нужен GStreamer MSVC x64. |
 
 [Фаза 6 и проверка полноты фазы 5](PHASE6.md) · [Сборка предварительного пакета](package-preview.ps1)
 
