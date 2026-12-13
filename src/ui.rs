@@ -117,9 +117,9 @@ pub unsafe fn geometry(hwnd: HWND, edit: HWND) -> windows::Win32::Foundation::RE
 
 pub fn palette() -> (u32, u32, u32, u32, u32, u32) {
     if BAR.with_borrow(|b| b.light) {
-        (0xfbf9f9, 0xeeeeef, 0xffffff, 0x221918, 0x665e5c, 0xc5326f)
+        (0xfff9f8, 0xf8efee, 0xffffff, 0x2d1721, 0x746074, 0xd04370)
     } else {
-        (0x080808, 0x111111, 0x1a1a1a, WHITE, 0x999999, PURPLE)
+        (0x100909, 0x1e1315, 0x281b1e, WHITE, 0xc0aab4, PURPLE)
     }
 }
 

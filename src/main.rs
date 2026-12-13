@@ -9,7 +9,6 @@ use browser::{emit, shortcut, Event};
 
 use std::{
     io,
-    mem::size_of,
     ptr::{null, null_mut},
 };
 use windows_sys::{
@@ -75,9 +74,10 @@ impl Drop for Fonts {
     }
 }
 
+#[cfg(test)]
 unsafe fn snapshot() -> Option<PROCESS_MEMORY_COUNTERS_EX> {
     let mut data = PROCESS_MEMORY_COUNTERS_EX {
-        cb: size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32,
+        cb: std::mem::size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32,
         ..Default::default()
     };
     let ok = K32GetProcessMemoryInfo(GetCurrentProcess(), (&raw mut data).cast(), data.cb);
@@ -148,11 +148,38 @@ unsafe fn paint(hwnd: HWND, fonts: &Fonts) {
             DI_NORMAL,
         );
     };
-    icon(23, 22, 36);
+    let line = if light { 0xe5d6db } else { 0x47313a };
+    let tint = if light { 0xefdfe8 } else { 0x3c202a };
+    let ink = if light { accent } else { 0xffb3ce };
+    let orbit = |cx: i32, cy: i32, radius: i32| {
+        let old_pen = SelectObject(dc, GetStockObject(DC_PEN));
+        let old_brush = SelectObject(dc, GetStockObject(NULL_BRUSH));
+        for (factor, color) in [(100, line), (76, tint)] {
+            SetDCPenColor(dc, color);
+            let r = radius * factor / 100;
+            Ellipse(dc, px(cx - r), px(cy - r / 6), px(cx + r), px(cy + r / 6));
+        }
+        SelectObject(dc, old_brush);
+        SelectObject(dc, old_pen);
+        for (x, y, s) in [
+            (-radius, 0, 3),
+            (radius * 4 / 5, -radius / 10, 4),
+            (radius, 0, 2),
+        ] {
+            pill(
+                box_at(cx + x - s, cy + y - s, cx + x + s, cy + y + s),
+                ink,
+                2 * s,
+            );
+        }
+    };
+    icon(23, 22, 32);
+    pill(box_at(width - 39, 6, width - 6, 38), tint, 18);
     label(box_at(39, 0, 62, 44), 0, sub, "☰", DT_CENTER);
     label(box_at(width - 46, 0, width, 44), 1, text, "+", DT_CENTER);
     ui::BAR.with_borrow(|bar| {
         if bar.tabs.is_empty() {
+            pill(box_at(width - 179, 7, width - 54, 37), field, 22);
             label(
                 box_at(74, 0, width - 188, 44),
                 0,
@@ -160,25 +187,23 @@ unsafe fn paint(hwnd: HWND, fonts: &Fonts) {
                 if bar.private {
                     "InPrivate"
                 } else {
-                    "V A N T A"
+                    "B L A C K O U T"
                 },
                 DT_LEFT,
             );
             label(
                 box_at(width - 184, 0, width - 48, 44),
                 0,
-                accent,
+                ink,
                 &format!("{}  ▾", bar.mode.label()),
                 DT_CENTER,
             );
             let (l, m, w) = ui::home(width, area.bottom * 96 / dpi as i32);
             let center = width / 2;
-            let small = m < 240;
-            icon(
-                center,
-                m - if small { 126 } else { 151 },
-                if small { 74 } else { 114 },
-            );
+            let small = m < 282;
+            let axis = m - if small { 137 } else { 159 };
+            orbit(center, axis, if small { 158 } else { 218 });
+            icon(center, axis, if small { 78 } else { 116 });
             label(
                 box_at(l, m - 100, l + w, m - 41),
                 2,
@@ -186,16 +211,12 @@ unsafe fn paint(hwnd: HWND, fonts: &Fonts) {
                 "V A N T A",
                 DT_CENTER,
             );
-            pill(
-                box_at(l, m - 26, l + w, m + 26),
-                if light { 0xe2d8d6 } else { 0x382e2b },
-                26,
-            );
-            pill(box_at(l + 1, m - 25, l + w - 1, m + 25), field, 25);
+            pill(box_at(l, m - 26, l + w, m + 26), accent, 36);
+            pill(box_at(l + 1, m - 25, l + w - 1, m + 25), field, 35);
             label(
                 box_at(l + 8, m - 24, l + 110, m + 24),
                 0,
-                sub,
+                ink,
                 "DuckDuckGo",
                 DT_CENTER,
             );
@@ -219,7 +240,8 @@ unsafe fn paint(hwnd: HWND, fonts: &Fonts) {
             for (i, title) in options.iter().enumerate() {
                 let a = l + w * i as i32 / 3;
                 let b = l + w * (i as i32 + 1) / 3;
-                pill(box_at(a + 3, m + 44, b - 3, m + 88), panel, 16);
+                pill(box_at(a + 3, m + 44, b - 3, m + 88), line, 22);
+                pill(box_at(a + 4, m + 45, b - 4, m + 87), panel, 21);
                 label(
                     box_at(a + 5, m + 44, b - 5, m + 88),
                     0,
@@ -237,17 +259,16 @@ unsafe fn paint(hwnd: HWND, fonts: &Fonts) {
                     &bar.status,
                     DT_CENTER,
                 );
-            } else if let Some(stats) = snapshot() {
+            } else if bottom > m + 139 {
                 label(
                     box_at(8, bottom - 42, width - 8, bottom - 6),
                     0,
                     sub,
-                    &format!(
-                        "{}    ·    Working Set  {:.1} МиБ    ·    Private Bytes  {:.1} МиБ",
-                        if bar.private { "InPrivate" } else { "VANTA" },
-                        stats.WorkingSetSize as f64 / 1048576.,
-                        stats.PrivateUsage as f64 / 1048576.
-                    ),
+                    if bar.private {
+                        "Приватное окно"
+                    } else {
+                        "Ctrl + L    Поиск         ·         Ctrl + T    Новая вкладка"
+                    },
                     DT_CENTER,
                 );
             }
@@ -262,6 +283,7 @@ unsafe fn paint(hwnd: HWND, fonts: &Fonts) {
         );
         if bar.draft {
             let mid = (area.bottom * 96 / dpi as i32 + ui::HEIGHT) / 2;
+            orbit(width / 2, mid - 38, 194);
             icon(width / 2, mid - 38, 112);
             label(
                 box_at(0, mid + 28, width, mid + 62),
@@ -282,7 +304,8 @@ unsafe fn paint(hwnd: HWND, fonts: &Fonts) {
             let l = i as i32 * 40;
             label(box_at(l, 44, l + 40, 90), 1, text, s, DT_CENTER);
         }
-        pill(box_at(124, 48, width - 118, 86), field, 18);
+        pill(box_at(123, 47, width - 117, 87), line, 28);
+        pill(box_at(124, 48, width - 118, 86), field, 27);
         label(
             box_at(width - 200, 44, width - 164, 90),
             1,
@@ -310,7 +333,7 @@ unsafe fn paint(hwnd: HWND, fonts: &Fonts) {
         label(
             box_at(width - 116, 44, width - 4, 90),
             0,
-            accent,
+            ink,
             &format!("{} ▾", bar.mode.label()),
             DT_CENTER,
         );
@@ -318,8 +341,8 @@ unsafe fn paint(hwnd: HWND, fonts: &Fonts) {
         for (i, name) in bar.tabs.iter().enumerate().skip(first).take(count) {
             let l = 64 + (i - first) as i32 * size;
             if i == bar.active {
-                pill(box_at(l, 5, l + size - 2, 42), field, 12);
-                fill(box_at(l + 6, 40, l + size - 8, 42), accent);
+                pill(box_at(l, 5, l + size - 2, 42), tint, 18);
+                fill(box_at(l + 12, 39, l + size - 14, 41), accent);
             }
             label(
                 box_at(l + 10, 3, l + size - 30, 42),
