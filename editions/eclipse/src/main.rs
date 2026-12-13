@@ -28,8 +28,8 @@ fn main() -> ExitCode {
     }
 }
 
-fn configure(profile: &std::path::Path, previous: bool) -> std::io::Result<()> {
-    let prefs = if previous {
+fn configure(profile: &std::path::Path, experiment: bool) -> std::io::Result<()> {
+    let prefs = if !experiment {
         include_str!("../theme/user.js")
     } else {
         concat!(
@@ -99,7 +99,10 @@ fn launch() -> Result<(), Box<dyn std::error::Error>> {
     let profile = root.join("Profile");
     fs::create_dir_all(&profile)?;
     if !testing || env::var_os("VANTA_CONTROL").is_none() {
-        configure(&profile, testing && env::var_os("VANTA_PREVIOUS").is_some())?;
+        configure(
+            &profile,
+            testing && env::var_os("VANTA_FEED_TRIAL").is_some(),
+        )?;
     }
     let page = match target.as_str() {
         "--home" => "about:home",

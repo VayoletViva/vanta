@@ -28,7 +28,7 @@ function Add-EclipseRoles($Sample,$RootId,$BrowserId){
 $base=Join-Path $env:TEMP "VantaCompare-$([guid]::NewGuid())"
 $title=switch($Page){google{'*rust programming language*Google*'} example{'*Example Domain*'} home{'*ECLIPSE*'}}
 $rows=foreach($round in 1..3){
-    $modes=if($round -eq 2){'control','eco'}else{'eco','control'}
+    $modes=if($round -eq 2){'eco','control'}else{'control','eco'}
     foreach($mode in $modes){
         $profile=Join-Path $base "$mode-$round"
         New-Item -ItemType Directory -Path $profile -Force|Out-Null
@@ -37,8 +37,8 @@ $rows=foreach($round in 1..3){
         $info.Environment['LOCALAPPDATA']=$profile
         $null=$info.Environment.Remove('VANTA_FIREFOX')
         $null=$info.Environment.Remove('VANTA_CONTROL')
-        $null=$info.Environment.Remove('VANTA_PREVIOUS')
-        if($mode -eq 'control'){$info.Environment['VANTA_PREVIOUS']='1'}
+        $null=$info.Environment.Remove('VANTA_FEED_TRIAL')
+        if($mode -eq 'eco'){$info.Environment['VANTA_FEED_TRIAL']='1'}
         $clock=[Diagnostics.Stopwatch]::StartNew()
         $p=[Diagnostics.Process]::Start($info)
         $browser=$null
