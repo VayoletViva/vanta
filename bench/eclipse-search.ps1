@@ -3,6 +3,7 @@ param([Parameter(Mandatory)][string]$Launcher,
       [ValidateSet(0,4096,32768)][int]$NurseryKiB=0,
       [switch]$AllocatorTrial,
       [switch]$RepeatHome,
+      [ValidateSet('threshold','slice')][string]$WarmGc,
       [string]$Report="$PSScriptRoot/../reports/local/eclipse-search.json",
       [ValidateSet('google','example','home')][string]$Page='google')
 $ErrorActionPreference='Stop'
@@ -21,11 +22,43 @@ if($AllocatorTrial){
     if($NurseryKiB){throw 'Only one experiment per comparison'}
     $comparison='mozjemalloc-f'
 }
-if($NurseryKiB){
-    $comparison="nursery-$NurseryKiB"
+if($NurseryKiB -or $WarmGc){
+    if($WarmGc -and ($NurseryKiB -or $AllocatorTrial -or $RepeatHome)){throw 'Overlapping GC experiments'}
+    if($WarmGc){
+        $comparison="warm-$WarmGc"
+        if($WarmGc -eq 'threshold'){$keyName='gc_allocation_threshold_mb';$value=16}
+        else{$keyName='gc_incremental_slice_ms';$value=4}
+    }else{
+        $comparison="nursery-$NurseryKiB"
+        $keyName='nursery.max_kb';$value=$NurseryKiB
+    }
+    $prefName="javascript.options.mem.$keyName"
     $basePrefs=Get-Content "$PSScriptRoot/../editions/eclipse/theme/user.js" -Raw
-    if($basePrefs -match 'nursery.max_kb'){throw 'Baseline already overrides nursery'}
-    $limit='user_pref("javascript.options.mem.nursery.max_kb", '+$NurseryKiB+');'
+    if($basePrefs.Contains($prefName)){throw 'Baseline already overrides tested preference'}
+    $limit='user_pref("'+$prefName+'", '+$value+');'
+}
+function Initialize-EclipseProfile($Info){
+    $argsBefore=$Info.Arguments
+    $Info.Arguments='--test --home'
+    $proc=[Diagnostics.Process]::Start($Info)
+    $win=$null
+    try{
+        for($k=0;$k -lt 50;$k++){
+            Start-Sleep -Milliseconds 500
+            if($proc.HasExited){throw 'Warmup exited early'}
+            $win=Get-Process -Id ([VantaGroup]::Tree($proc.Id)) -ErrorAction SilentlyContinue |
+                Where-Object {$_.MainWindowTitle -like '*ECLIPSE*' -and $_.Path -eq $engine} |
+                Select-Object -First 1
+            if($win){break}
+        }
+        if(!$win){throw 'No warmup window'}
+        Start-Sleep -Seconds 12
+    }finally{
+        $Info.Arguments=$argsBefore
+        if($win -and !$win.HasExited){$null=$win.CloseMainWindow()}
+        if(!$proc.WaitForExit(20000) -or $proc.ExitCode -ne 0){throw 'Profile warmup failed'}
+        $proc.Dispose()
+    }
 }
 function Add-EclipseRoles($Sample,$RootId,$BrowserId){
     # Inspect only sampled PIDs that still belong to this launcher, after sampling.
@@ -62,13 +95,17 @@ $rows=foreach($round in 1..3){
         if($AllocatorTrial){
             # Only the paired child inherits this. The system environment is unchanged.
             if($mode -eq 'eco'){$info.Environment['MALLOC_OPTIONS']='f'}
-        }elseif($NurseryKiB){
+        }elseif($NurseryKiB -or $WarmGc){
             # Both isolated profiles use the same unmanaged file and managed CSS.
             $dir=Join-Path $profile 'VANTA/EclipseTest/Profile'
             New-Item -ItemType Directory -Path $dir -Force | Out-Null
             $text="// ECLIPSE temporary comparison`n$basePrefs`n"
             if($mode -eq 'eco'){$text+=$limit}
             Set-Content (Join-Path $dir 'user.js') -Value $text -Encoding utf8NoBOM
+            if($WarmGc){
+                Initialize-EclipseProfile $info
+                if(!(Test-Path (Join-Path $dir 'prefs.js'))){throw 'Missing warm profile'}
+            }
         }elseif(!$RepeatHome -and $mode -eq 'eco'){$info.Environment['VANTA_FEED_TRIAL']='1'}
         $clock=[Diagnostics.Stopwatch]::StartNew()
         $p=[Diagnostics.Process]::Start($info)
@@ -117,11 +154,11 @@ $rows=foreach($round in 1..3){
             if(!$p.WaitForExit(20000)){Write-Host "::error::Window did not close $Page $mode";throw 'Window did not close'}
             $p.Dispose()
         }
-        if($NurseryKiB){
+        if($NurseryKiB -or $WarmGc){
             $prefs=Get-Content -LiteralPath (Join-Path $dir 'prefs.js') -Raw
             if(!$prefs.Contains('user_pref("dom.ipc.processPrelaunch.enabled", false);') -or
                $prefs.Contains($limit) -ne ($mode -eq 'eco') -or
-               ($mode -eq 'control' -and $prefs.Contains('javascript.options.mem.nursery.max_kb'))){
+               ($mode -eq 'control' -and $prefs.Contains($prefName))){
                 throw "Unexpected Gecko prefs for $mode"
             }
         }elseif($AllocatorTrial -or $RepeatHome){
