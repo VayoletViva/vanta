@@ -31,7 +31,7 @@ jobs:
         run: |
           $env:PATH="$(Resolve-Path target/debug);$env:PATH"
           cargo test --locked -j 3
-      - name: Validate offline boundary and measure three local renders
+      - name: Validate offline boundary and render the embedded page
         shell: pwsh
         run: |
           $exe=(Resolve-Path target/debug/vanta-singularity.exe).Path
@@ -39,7 +39,8 @@ jobs:
           if (!$blocked.WaitForExit(10000) -or $blocked.ExitCode -eq 0) { throw 'Unsupported input was accepted' }
           & $exe --frame-probe
           if ($LASTEXITCODE -or !(Test-Path servo-frame.png)) { throw 'Missing rendered frame' }
-          ../../bench/singularity.ps1 -Runs 3 -Binary $exe -Report servo-ci.json
+          Copy-Item servo-frame.png target/debug/
+          (Get-FileHash $exe).Hash | Set-Content target/debug/SHA256.txt
       - uses: actions/upload-artifact@v6
         with:
           name: vanta-singularity-probe-x64
@@ -47,6 +48,33 @@ jobs:
             editions/singularity/target/debug/vanta-singularity.exe
             editions/singularity/target/debug/libEGL.dll
             editions/singularity/target/debug/libGLESv2.dll
-            editions/singularity/servo-ci.json
-            editions/singularity/servo-frame.png
+            editions/singularity/target/debug/servo-frame.png
+            editions/singularity/target/debug/SHA256.txt
+          if-no-files-found: error
+  measure:
+    needs: build
+    # The 2022 runner returns zero for PrivateWorkingSetSize even with a live WS.
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: vanta-singularity-probe-x64
+          path: probe
+      - name: Measure the packaged EXE on three cold starts
+        shell: pwsh
+        run: |
+          $exe=(Resolve-Path probe/vanta-singularity.exe).Path
+          $sha=Get-Content probe/SHA256.txt
+          if((Get-FileHash $exe).Hash -ne $sha){throw 'Wrong packaged binary'}
+          ./bench/singularity.ps1 -Runs 3 -Binary $exe -Report servo-ci.json
+          $r=(Get-Content servo-ci.json -Raw | ConvertFrom-Json).summary
+          if($r.runs -ne 3 -or $r.sha256 -ne $sha -or $r.privateWS -le 0){throw 'Incomplete measurement'}
+          Write-Host "::notice::First frame $($r.frameMs) ms, private WS $($r.privateWS) bytes, private bytes $($r.privateBytes), CPU single core $($r.cpuOneCorePercent)%"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: servo-windows-ci-measurements
+          path: servo-ci.json
           if-no-files-found: error
