@@ -68,6 +68,7 @@ pub struct Policy {
     hidden: Option<Instant>,
     pub low: bool,
     pub pinned: bool,
+    pub site_pinned: bool,
     pub shield: bool,
 }
 
@@ -202,6 +203,7 @@ impl Policy {
         }
         let mut audio = BOOL::default();
         self.pinned
+            || self.site_pinned
             || self.flags.unknown.get()
             || self.flags.capture.get()
             || view
@@ -238,7 +240,8 @@ impl Policy {
         mode: Mode,
         pressure: bool,
     ) -> Option<Duration> {
-        let wait = if visible {
+        // Unpinning triggers a fresh budget pass. No wakeup while exempt.
+        let wait = if visible || self.pinned || self.site_pinned {
             self.hidden = None;
             None
         } else {

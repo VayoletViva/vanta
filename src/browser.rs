@@ -31,6 +31,7 @@ pub enum Event {
     Restore(usize),
     SetMode(memory::Mode),
     Pin,
+    PinSite(String),
     Shield,
     Ready(u64, Com<Environment>),
     Created(u64, Com<Controller>),
@@ -182,6 +183,7 @@ struct Browser {
     private: bool,
     light: bool,
     bookmarks: Option<Vec<storage::Page>>,
+    protected_sites: Option<storage::ProtectedSites>,
     mode: memory::Mode,
     parked: Vec<(String, String, u64)>,
     deferred: Vec<(u64, storage::Page)>,
@@ -204,7 +206,7 @@ struct Browser {
 
 fn tab_label(label: &mut String, tab: &Tab) {
     label.clear();
-    if tab.policy.pinned {
+    if tab.policy.pinned || tab.policy.site_pinned {
         label.push_str("◆ ");
     } else if tab.policy.low {
         label.push_str("↓ ");
@@ -231,8 +233,25 @@ impl Browser {
             add(i + 1, m.label(), *m == self.mode, true);
         }
         AppendMenuW(h, MF_SEPARATOR, 0, null());
+        let site = self
+            .tabs
+            .get(self.active)
+            .and_then(|t| storage::web_host(&t.url));
         if let Some(t) = self.tabs.get(self.active) {
             add(5, "Защитить вкладку от экономии", t.policy.pinned, true);
+            if let Some(host) = site {
+                let scope = if self.private {
+                    "до закрытия окна"
+                } else {
+                    "всегда"
+                };
+                add(
+                    9,
+                    &format!("Защищать {host} · {scope}"),
+                    t.policy.site_pinned,
+                    self.protected_sites.is_some(),
+                );
+            }
             add(
                 6,
                 "Блокировать трекеры в этой вкладке",
@@ -277,6 +296,11 @@ impl Browser {
             6 => emit(Event::Shield),
             7 => emit(Event::Park),
             8 => emit(Event::Radar),
+            9 => {
+                if let Some(host) = site {
+                    emit(Event::PinSite(host.to_owned()));
+                }
+            }
             100.. => emit(Event::Restore(id - 100)),
             _ => {}
         }
@@ -554,6 +578,16 @@ impl Browser {
                 self.info("Разрешение сброшено. Обновите страницу для применения.");
             }
             Menu => self.menu(),
+            PinSite(host) => {
+                if let Some(sites) = &mut self.protected_sites {
+                    sites.toggle(&host, (!self.private).then_some(&self.store))?;
+                    for tab in &mut self.tabs {
+                        tab.policy.site_pinned = sites.contains(&tab.url);
+                    }
+                    self.budget();
+                    self.sync(false);
+                }
+            }
             Budget => self.budget(),
             SetMode(mode) => {
                 self.mode = mode;
@@ -616,7 +650,7 @@ impl Browser {
             Created(id, res) if self.pending.front().is_some_and(|r| r.id == id) => {
                 self.creating = false;
                 let r = self.pending.pop_front().unwrap();
-                let tab = Tab::attach(
+                let mut tab = Tab::attach(
                     self.env.as_ref().ok_or("Нет окружения WebView2")?,
                     id,
                     res?,
@@ -625,6 +659,14 @@ impl Browser {
                     self.private,
                     self.check.as_ref().is_some_and(|c| c.no_art),
                 )?;
+                if self.protected_sites.is_none() {
+                    self.protected_sites = if self.private || self.check.is_some() {
+                        Some(storage::ProtectedSites::default())
+                    } else {
+                        self.store.protected_sites().ok()
+                    };
+                }
+                tab.policy.site_pinned = self.protected_sites.as_ref().is_some_and(|s| s.contains(&tab.url));
                 if let Some(c) = &mut self.check {
                     c.created(tab.pid)?;
                 }
@@ -648,9 +690,17 @@ impl Browser {
             }
             Source(id, url) => {
                 if let Some(i) = self.tabs.iter().position(|t| t.id == id) {
+                    let protected = self.protected_sites.as_ref().is_some_and(|s| s.contains(&url));
+                    let changed = self.tabs[i].policy.site_pinned != protected;
+                    self.tabs[i].policy.site_pinned = protected;
                     self.tabs[i].url = url;
+                    if changed {
+                        self.budget();
+                    }
                     if i == self.active && !self.draft {
                         self.sync(true);
+                    } else if changed {
+                        self.sync(false);
                     }
                 }
             }
@@ -901,6 +951,7 @@ pub unsafe fn run(hwnd: HWND, edit: HWND, store: storage::Store, private: bool) 
         store,
         private,
         bookmarks: None,
+        protected_sites: None,
         parked: vec![],
         deferred: vec![],
         radar: memory::Radar::default(),

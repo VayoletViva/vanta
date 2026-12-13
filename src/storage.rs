@@ -81,7 +81,71 @@ fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
     Ok(())
 }
 pub struct Store(pub PathBuf);
+#[derive(Default, Clone)]
+pub struct ProtectedSites(Vec<String>);
+
+// WebView2 reports canonical ASCII hosts. Ignore ports, paths and queries.
+pub fn web_host(url: &str) -> Option<&str> {
+    let authority = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))?
+        .split(['/', '?', '#'])
+        .next()?;
+    let host = match authority.rsplit_once(':') {
+        Some((host, port)) if port.parse::<u16>().is_ok() => host,
+        _ => authority,
+    };
+    let host = host.strip_suffix('.').unwrap_or(host);
+    valid_host(host).then_some(host)
+}
+
+fn valid_host(host: &str) -> bool {
+    host.len() <= 253
+        && host.split('.').all(|s| {
+            !s.is_empty()
+                && s.len() <= 63
+                && !s.starts_with('-')
+                && !s.ends_with('-')
+                && s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
+        })
+}
+
+impl ProtectedSites {
+    pub fn contains(&self, url: &str) -> bool {
+        !self.0.is_empty()
+            && web_host(url).is_some_and(|host| self.0.iter().any(|h| h.eq_ignore_ascii_case(host)))
+    }
+    pub fn toggle(&mut self, host: &str, store: Option<&Store>) -> io::Result<()> {
+        if !valid_host(host) {
+            return Err(io::Error::from(io::ErrorKind::InvalidInput));
+        }
+        let mut next = self.0.clone();
+        if let Some(i) = next.iter().position(|h| h.eq_ignore_ascii_case(host)) {
+            next.swap_remove(i);
+        } else {
+            next.push(host.to_ascii_lowercase());
+        }
+        if let Some(s) = store {
+            replace(&s.0.join("protected-sites.txt"), next.join("\n").as_bytes())?;
+        }
+        self.0 = next;
+        Ok(())
+    }
+}
+
 impl Store {
+    pub fn protected_sites(&self) -> io::Result<ProtectedSites> {
+        match fs::read_to_string(self.0.join("protected-sites.txt")) {
+            Ok(text) => Ok(ProtectedSites(
+                text.lines()
+                    .filter(|h| valid_host(h))
+                    .map(str::to_ascii_lowercase)
+                    .collect(),
+            )),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(ProtectedSites::default()),
+            Err(e) => Err(e),
+        }
+    }
     pub fn load(&self, list: List) -> io::Result<Vec<Page>> {
         match fs::read_to_string(self.0.join(list.name())) {
             Ok(s) => Ok(s
@@ -136,6 +200,23 @@ impl Store {
 mod tests {
     use super::*;
     #[test]
+    fn protection_is_exact_and_private_changes_are_ephemeral() {
+        let mut sites = ProtectedSites::default();
+        sites.toggle("EXAMPLE.com", None).unwrap();
+        assert!(sites.contains("https://example.com.:443/a?key=1"));
+        for url in [
+            "https://sub.example.com/",
+            "https://example.com.evil/",
+            "https://example.com@evil/",
+            "file://example.com/",
+            "https://example.com:bad/",
+        ] {
+            assert!(!sites.contains(url));
+        }
+        sites.toggle("example.com", None).unwrap();
+        assert!(!sites.contains("http://example.com"));
+    }
+    #[test]
     fn safe_pages() {
         for url in [
             "file:///x",
@@ -174,7 +255,19 @@ mod tests {
         assert_eq!(store.load(List::Session).unwrap().len(), 2);
         store.preferences(true, crate::memory::Mode::Eco).unwrap();
         assert_eq!(store.settings(), (true, crate::memory::Mode::Eco));
-        for file in ["history.tsv", "bookmarks.tsv", "session.tsv", "appearance"] {
+        let mut sites = store.protected_sites().unwrap();
+        sites.toggle("example.com", Some(&store)).unwrap();
+        assert!(store
+            .protected_sites()
+            .unwrap()
+            .contains("https://example.com/"));
+        for file in [
+            "history.tsv",
+            "bookmarks.tsv",
+            "session.tsv",
+            "appearance",
+            "protected-sites.txt",
+        ] {
             fs::remove_file(store.0.join(file)).unwrap();
         }
         fs::remove_dir(store.0).unwrap();
