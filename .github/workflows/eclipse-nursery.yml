@@ -1,6 +1,11 @@
-name: ECLIPSE SpiderMonkey
+name: ECLIPSE memory experiments
 on:
   workflow_dispatch:
+    inputs:
+      suite:
+        type: choice
+        options: [all, nursery, allocator]
+        default: all
   push:
     branches: [main]
     paths: ['.github/workflows/eclipse-nursery.yml']
@@ -12,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kib: [4096, 32768]
+        trial: ${{ fromJSON(github.event_name == 'push' && '["allocator"]' || inputs.suite == 'allocator' && '["allocator"]' || inputs.suite == 'nursery' && '["4096","32768"]' || '["4096","32768","allocator"]') }}
     runs-on: windows-2025
     timeout-minutes: 25
     steps:
@@ -30,12 +35,14 @@ jobs:
           $zip=Get-Item package/VANTA-ECLIPSE-win64.zip
           if((Get-FileHash $zip).Hash -ne ((Get-Content package/SHA256SUMS) -split ' ')[0]){throw 'Wrong package'}
           [IO.Compression.ZipFile]::ExtractToDirectory($zip.FullName,"$PWD/app")
-      - name: Search results including one minute idle
-        run: ./bench/eclipse-search.ps1 -Launcher ./app/VANTA-ECLIPSE.exe -Page google -NurseryKiB ${{ matrix.kib }} -Report results/google.json
-      - name: Home
-        run: ./bench/eclipse-search.ps1 -Launcher ./app/VANTA-ECLIPSE.exe -Page home -NurseryKiB ${{ matrix.kib }} -Report results/home.json
-      - name: Example
-        run: ./bench/eclipse-search.ps1 -Launcher ./app/VANTA-ECLIPSE.exe -Page example -NurseryKiB ${{ matrix.kib }} -Report results/example.json
+      - name: Measure search, home and example with separate matched profiles
+        env:
+          TRIAL: ${{ matrix.trial }}
+        run: |
+          $trial=if($env:TRIAL -eq 'allocator'){@{AllocatorTrial=$true}}else{@{NurseryKiB=[int]$env:TRIAL}}
+          foreach($page in 'google','home','example'){
+            ./bench/eclipse-search.ps1 -Launcher ./app/VANTA-ECLIPSE.exe -Page $page @trial -Report "results/$page.json"
+          }
       - name: Check process totals and render report
         env:
           PYTHONUTF8: '1'
@@ -43,7 +50,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: ECLIPSE-nursery-${{ matrix.kib }}
+          name: ECLIPSE-${{ matrix.trial }}
           path: |
             results/
             ECLIPSE.html
